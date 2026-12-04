@@ -24,24 +24,9 @@
           try {
               var urlParams = new URLSearchParams(window.location.search);
               var isExplicitLogout = urlParams.get('logout') === 'true';
-
-              // Persistent Authentication Auto-Login: Bypass login/signup if valid session exists
-              if (!isExplicitLogout) {
-                  var rawSession = localStorage.getItem('speedy_user_session') || localStorage.getItem('current_user_session');
-                  if (rawSession) {
-                      var session = JSON.parse(rawSession);
-                      if (session) {
-                          var role = (session.role || session.userType || session.type || '').toLowerCase();
-                          if (role === 'worker' || role === 'partner' || session.workerId) {
-                              window.location.replace('worker.html');
-                              return;
-                          } else if (role === 'customer' || session.customerId || session.phone || session.mobile) {
-                              window.location.replace('customer.html');
-                              return;
-                          }
-                      }
-                  }
-              }
+              var modeParam = (urlParams.get('mode') || '').toLowerCase();
+              var isExplicitAuthRequest = (modeParam === 'login' || modeParam === 'signin' || modeParam === 'signup' || modeParam === 'register' || urlParams.get('showLogin') === 'true');
+              var requestedRole = (urlParams.get('role') || urlParams.get('tab') || urlParams.get('type') || '').toLowerCase();
 
               var isStandalone = window.matchMedia && (
                   window.matchMedia('(display-mode: standalone)').matches ||
@@ -49,19 +34,42 @@
                   window.matchMedia('(display-mode: minimal-ui)').matches
               );
               var isIosStandalone = window.navigator && window.navigator.standalone === true;
-              var isAndroidApp = (document.referrer && (document.referrer.indexOf('android-app://') !== -1 || document.referrer.indexOf('com.gharmitra.app') !== -1));
-              var urlParams = new URLSearchParams(window.location.search);
+              var isAndroidApp = (document.referrer && (document.referrer.indexOf('android-app://') !== -1 || document.referrer.indexOf('com.speedyhome.app') !== -1 || document.referrer.indexOf('com.gharmitra.app') !== -1));
               var isUrlApp = urlParams.get('app') === 'true' || urlParams.get('mode') === 'app' || urlParams.get('source') === 'app' || urlParams.get('webview') === 'true';
               var isStoredApp = sessionStorage.getItem('gharmitra_is_app') === 'true';
               var ua = (window.navigator && window.navigator.userAgent) ? window.navigator.userAgent.toLowerCase() : '';
-              var isUaApp = ua.indexOf('gharmitraapp') !== -1 || ua.indexOf('; wv') !== -1 || ua.indexOf(';wv') !== -1;
-              var isNativeApp = !!(window.SpeedyHomeNative || window.Android || window.AndroidBridge);
+              var isUaApp = ua.indexOf('speedyhomeapp') !== -1 || ua.indexOf('gharmitraapp') !== -1 || ua.indexOf('; wv') !== -1 || ua.indexOf(';wv') !== -1;
+              var isNativeApp = !!(window.SpeedyHomeNative || window.GharmitraNative || window.Android || window.AndroidBridge);
+              var isStrictAppEnv = isStandalone || isIosStandalone || isAndroidApp || isUrlApp || isUaApp || isNativeApp;
 
-              if (isStandalone || isIosStandalone || isAndroidApp || isUrlApp || isStoredApp || isUaApp || isNativeApp) {
-                  document.documentElement.classList.add('is-app-env');
-              if (localStorage.getItem('speedy_terms_accepted') !== 'true') {
-                  document.documentElement.classList.add('terms-consent-required');
+              // Persistent Authentication Auto-Login: Only bypass login/signup inside Mobile App / Installed PWA
+              // Website links (standard browser) must always show the Login/Signup screen
+              if (isStrictAppEnv && !isExplicitLogout && !isExplicitAuthRequest) {
+                  var rawSession = localStorage.getItem('speedy_user_session') || localStorage.getItem('current_user_session');
+                  if (rawSession) {
+                      var session = JSON.parse(rawSession);
+                      if (session) {
+                          var role = (session.role || session.userType || session.type || '').toLowerCase();
+                          if (role === 'worker' || role === 'partner' || session.workerId) {
+                              if (!requestedRole || requestedRole === 'worker') {
+                                  window.location.replace('worker.html');
+                                  return;
+                              }
+                          } else if (role === 'customer' || session.customerId || session.phone || session.mobile) {
+                              if (!requestedRole || requestedRole === 'customer') {
+                                  window.location.replace('customer.html');
+                                  return;
+                              }
+                          }
+                      }
+                  }
               }
+
+              if (isStrictAppEnv || (isStoredApp && !isExplicitAuthRequest)) {
+                  document.documentElement.classList.add('is-app-env');
+                  if (localStorage.getItem('speedy_terms_accepted') !== 'true') {
+                      document.documentElement.classList.add('terms-consent-required');
+                  }
                   sessionStorage.setItem('gharmitra_is_app', 'true');
               }
           } catch(e) {}

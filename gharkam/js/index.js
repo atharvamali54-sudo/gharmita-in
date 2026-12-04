@@ -1573,15 +1573,45 @@ function checkAutoLoginSession() {
         if (urlParams.get('logout') === 'true') {
             return false;
         }
+        const mode = (urlParams.get('mode') || '').toLowerCase();
+        if (mode === 'login' || mode === 'signin' || mode === 'signup' || mode === 'register' || urlParams.get('showLogin') === 'true') {
+            return false;
+        }
+
+        // Only auto-login inside Mobile App / WebView / Installed PWA standalone mode.
+        // Standard web browser links from the website must always show the Login/Signup screen.
+        const isStandalone = window.matchMedia && (
+            window.matchMedia('(display-mode: standalone)').matches ||
+            window.matchMedia('(display-mode: fullscreen)').matches ||
+            window.matchMedia('(display-mode: minimal-ui)').matches
+        );
+        const isIosStandalone = window.navigator && window.navigator.standalone === true;
+        const isAndroidApp = (document.referrer && (
+            document.referrer.indexOf('android-app://') !== -1 ||
+            document.referrer.indexOf('com.speedyhome.app') !== -1 ||
+            document.referrer.indexOf('com.gharmitra.app') !== -1
+        ));
+        const isUrlApp = urlParams.get('app') === 'true' || urlParams.get('mode') === 'app' || urlParams.get('source') === 'app' || urlParams.get('webview') === 'true';
+        const ua = (window.navigator && window.navigator.userAgent) ? window.navigator.userAgent.toLowerCase() : '';
+        const isUaApp = ua.indexOf('speedyhomeapp') !== -1 || ua.indexOf('gharmitraapp') !== -1 || ua.indexOf('; wv') !== -1 || ua.indexOf(';wv') !== -1;
+        const isNativeApp = !!(window.SpeedyHomeNative || window.GharmitraNative || window.Android || window.AndroidBridge);
+        const isStrictAppEnv = isStandalone || isIosStandalone || isAndroidApp || isUrlApp || isUaApp || isNativeApp;
+        if (!isStrictAppEnv) {
+            return false;
+        }
+
         const rawSession = localStorage.getItem('speedy_user_session') || localStorage.getItem('current_user_session');
         if (!rawSession) return false;
         const session = JSON.parse(rawSession);
         if (!session) return false;
+        const requestedRole = (urlParams.get('role') || urlParams.get('tab') || urlParams.get('type') || '').toLowerCase();
         const role = (session.role || session.userType || session.type || '').toLowerCase();
         if (role === 'worker' || role === 'partner' || session.workerId) {
+            if (requestedRole && requestedRole !== 'worker') return false;
             redirectUser('worker');
             return true;
         } else if (role === 'customer' || session.customerId || session.phone || session.mobile) {
+            if (requestedRole && requestedRole !== 'customer') return false;
             redirectUser('customer');
             return true;
         }
