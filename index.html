@@ -161,6 +161,15 @@
 
                 </a>
 
+                <div class="inline-flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200 border border-slate-200 rounded-xl px-2.5 py-2 text-slate-700 shrink-0 transition" title="Change Language">
+                    <i class="fa-solid fa-globe text-blue-600 text-xs"></i>
+                    <select data-speedy-lang-select onchange="window.changeSpeedyLanguage && window.changeSpeedyLanguage(this.value)" aria-label="Change Language" class="bg-transparent text-slate-800 font-bold text-xs outline-none cursor-pointer pr-0.5">
+                        <option value="en" class="text-slate-900 bg-white">English</option>
+                        <option value="mr" class="text-slate-900 bg-white">मराठी</option>
+                        <option value="hi" class="text-slate-900 bg-white">हिन्दी</option>
+                    </select>
+                </div>
+
             </div>
 
 
@@ -1367,6 +1376,7 @@
 
 
     <script src="gharkam/js/pwa.js?v=9.3"></script>
+    <script src="gharkam/js/i18n.js?v=1"></script>
 
     <!-- Floating WhatsApp Quick Booking Button -->
 

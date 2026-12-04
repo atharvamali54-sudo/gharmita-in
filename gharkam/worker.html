@@ -89,6 +89,14 @@
     <span id="headerDutyStatus" class="text-[11px] sm:text-xs font-bold bg-white text-blue-700 border border-white/20 px-2.5 sm:px-3 py-1.5 rounded-full flex items-center gap-1 sm:gap-1.5 shadow-sm shrink-0">
         <span id="dutyDot" class="w-2 h-2 rounded-full bg-red-500"></span> <span id="dutyText">Duty OFF</span>
     </span>
+    <div class="inline-flex items-center gap-1.5 bg-white/15 hover:bg-white/25 border border-white/25 rounded-xl px-2.5 py-1.5 text-white shrink-0 transition" title="Change Language">
+        <i class="fa-solid fa-globe text-amber-300 text-xs"></i>
+        <select data-speedy-lang-select onchange="window.changeSpeedyLanguage && window.changeSpeedyLanguage(this.value)" aria-label="Change Language" class="bg-transparent text-white font-bold text-xs outline-none cursor-pointer pr-0.5">
+            <option value="en" class="text-slate-900 bg-white">English</option>
+            <option value="mr" class="text-slate-900 bg-white">मराठी</option>
+            <option value="hi" class="text-slate-900 bg-white">हिन्दी</option>
+        </select>
+    </div>
 </div>
 </header>
 
@@ -1311,6 +1319,7 @@ Today: ₹<span id="todayEarnings">0</span> (<span id="todayJobsCount">0</span> 
 <script src="js/call-masking.js?v=56"></script>
 <script src="js/worker.js?v=63"></script>
 <script src="js/pwa.js?v=63"></script>
+<script src="js/i18n.js?v=1"></script>
 
 <!-- Worker Digital ID Card & Society Gate Pass Modal -->
 <div id="workerIdCardModal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
