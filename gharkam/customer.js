@@ -6370,36 +6370,149 @@ function openApkServiceDetailSheet(serviceName, defaultBudget) {
     }
     const titleEl = document.getElementById('apkDetailServiceTitle');
     const rateEl = document.getElementById('apkDetailServiceRate');
+    const chargeEl = document.getElementById('apkDetailServiceChargeValue');
     const iconEl = document.getElementById('apkDetailServiceIcon');
+    const photoEl = document.getElementById('apkDetailServicePhoto');
     const listEl = document.getElementById('apkDetailIncludedList');
 
-    if (titleEl) titleEl.innerText = serviceName || 'Home Service';
-    if (rateEl) rateEl.innerText = defaultBudget || '₹1/min';
+    const displayName = (serviceName === 'Glass & Aluminium') ? 'Glass & Sliding' : (serviceName || 'Home Service');
+    if (titleEl) titleEl.innerText = displayName;
+    if (rateEl) rateEl.innerText = defaultBudget || '₹200';
+    if (chargeEl) chargeEl.innerText = defaultBudget || '₹200';
 
     const s = String(serviceName || '').toLowerCase();
     let icon = '🛠️';
+    let photo = 'assets/services/painting.jpg';
     let items = [
         'Aadhaar व Police व्हेरिफाईड अनुभवी कारागीर',
-        'लाईव्ह डिजिटल टायमरनुसार मिनिटाप्रमाणे अचूक बिलिंग',
+        'संपूर्ण तपासणी व पारदर्शक दरपत्रक',
         '७ दिवसांची मोफत सर्व्हिस गॅरंटी'
     ];
-    if (s.includes('plumb')) {
+
+    if (s.includes('paint')) {
+        icon = '🎨';
+        photo = 'assets/services/painting.jpg';
+        items = [
+            'इंटीरियर व एक्सटीरियर वॉल पेंटिंग (₹20/sq ft)',
+            'वॉल पुट्टी, प्रायमर, सँडिंग व स्मूद फिनिशिंग',
+            'फर्निचर व फ्लोअरिंग कव्हर करून स्वच्छ काम',
+            'ओलावा/क्रॅक टच-अप व सिंगल रूम रिपेंटिंग'
+        ];
+    } else if (s.includes('bath')) {
+        icon = '🚿';
+        photo = 'assets/services/bathroom.jpg';
+        items = [
+            'बाथरूम फ्लोअर व वॉल टाइल्स डीप स्क्रबिंग (₹4/min)',
+            'कमोड, वॉशबेसिन, नळ व शॉवर हार्ड-वॉटर डाग काढणे',
+            'अँटी-बॅक्टेरियल सॅनिटायझेशन व दुर्गंधी मुक्त स्वच्छता',
+            'एक्झॉस्ट फॅन व ग्लास पार्टिशन क्लिनिंग'
+        ];
+    } else if (s.includes('clean')) {
+        icon = '🧹';
+        photo = 'assets/services/cleaning.jpg';
+        items = [
+            'संपूर्ण घर, किचन व हॉल डीप क्लिनिंग (₹3/min)',
+            'ओटा, गॅस स्टोव्ह, टाइल्स व कॅबिनेटवरील तेलकटपणा साफ करणे',
+            'फ्लोअर मॉबिंग, डस्टिंग, खिडक्या व पंखे स्वच्छता',
+            'इको-फ्रेंडली व सुरक्षित क्लिनिंग केमिकल्सचा वापर'
+        ];
+    } else if (s.includes('appl')) {
+        icon = '🔌';
+        photo = 'assets/services/appliances.jpg';
+        items = [
+            'AC सर्व्हिसिंग, कूलिंग व गॅस चेक, तसेच LED TV व DTH माउंटिंग (₹200)',
+            'वॉशिंग मशीन (Top/Front Load), फ्रिज व मायक्रोवेव्ह रिपेअर',
+            'गिझर, मिक्सर, चिमणी व वॉटर प्युरिफायर (RO) सर्व्हिसिंग',
+            'मूळ स्पेअर पार्ट्स व अचूक फॉल्ट डायग्नोसिस'
+        ];
+    } else if (s.includes('plumb')) {
         icon = '🚰';
-        items = ['टॅप, पाईप लीकेज, सिंक व फ्लश रिपेअर', 'आधुनिक टूल्ससह स्वच्छ काम', '७ दिवसांची मोफत सर्व्हिस गॅरंटी'];
+        photo = 'assets/services/plumbing.jpg';
+        items = [
+            'नळ (Tap), सिंक, शावर व पाईप लीकेज दुरुस्ती (₹3/min)',
+            'वॉशबेसिन, कमोड, फ्लश टँक व जेट स्प्रे इन्स्टॉलेशन',
+            'ब्लॉक झालेली ड्रेनेज लाइन व सिंक पाइप साफ करणे',
+            'वॉटर टँक, मोटर कनेक्शन व प्रेशर पंप फिटिंग'
+        ];
     } else if (s.includes('electr')) {
         icon = '💡';
-        items = ['स्विच, फॅन, MCB, वायरिंग व लाइट फिटिंग', 'सुरक्षित तपासणी व अचूक फॉल्ट शोध', '७ दिवसांची मोफत सर्व्हिस गॅरंटी'];
-    } else if (s.includes('ac')) {
-        icon = '❄️';
-        items = ['AC जेट सर्व्हिसिंग, फिल्टर क्लिनिंग व कूलिंग चेक', 'गॅस प्रेशर व लीक टेस्टिंग', '७ दिवसांची मोफत सर्व्हिस गॅरंटी'];
-    } else if (s.includes('clean') || s.includes('bath')) {
-        icon = '🧹';
-        items = ['डीप स्क्रबिंग, सॅनिटायझेशन व डाग काढणे', 'प्रोफेशनल क्लिनिंग साहित्य', '७ दिवसांची मोफत सर्व्हिस गॅरंटी'];
-    } else if (s.includes('paint')) {
-        icon = '🎨';
-        items = ['वॉल पुट्टी, टच-अप व प्रोफेशनल पेंटिंग', 'फर्निचर कव्हरिंग व स्वच्छ फिनिशिंग', '७ दिवसांची मोफत सर्व्हिस गॅरंटी'];
+        photo = 'assets/services/electrician.jpg';
+        items = [
+            'स्विचबोर्ड, सॉकेट, फॅन, ट्यूबलाइट व झूमर फिटिंग (₹200)',
+            'MCB, ELCB, इन्व्हर्टर कनेक्शन व शॉर्ट-सर्किट दुरुस्ती',
+            'नवीन वायरिंग, बेल, गिझर पॉइंट व AC पॉवर सॉकेट काम',
+            'सुरक्षित व्होल्टेज तपासणी व अर्थिंग टेस्टिंग'
+        ];
+    } else if (s.includes('carpent')) {
+        icon = '🪚';
+        photo = 'https://images.unsplash.com/photo-1589939705384-5185137a7f0f?w=400&auto=format&fit=crop&q=80';
+        items = [
+            'दरवाजे, कपाट (Wardrobe), ड्रॉवर व बिजागरे (Hinges) दुरुस्ती (₹20/sq ft)',
+            'कस्टम फर्निचर, किचन ट्रॉली, बेड व शेल्फ तयार करणे',
+            'फर्निचर पॉलिशिंग, लॅमिनेट फिक्सिंग व मोडून गेलेले जॉइंट्स जोडणे',
+            'पडदे रॉड, आरसा व वॉल कॅबिनेट फिटिंग'
+        ];
+    } else if (s.includes('mason')) {
+        icon = '🧱';
+        photo = 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=400&auto=format&fit=crop&q=80';
+        items = [
+            'फ्लोअर व वॉल टाइल्स, मार्बल व ग्रॅनाइट बसवणे (₹200/sq ft)',
+            'भिंतींचे प्लास्टर, क्रॅक रिपेअर व सिमेंट वॉटरप्रूफिंग',
+            'बाथरूम, बाल्कनी व टेरेस लिकेज सीलिंग व ग्राउटिंग',
+            'ब्रिकवर्क, किचन प्लॅटफॉर्म व लहान बांधकाम दुरुस्ती'
+        ];
+    } else if (s.includes('lock')) {
+        icon = '🔑';
+        photo = 'https://images.unsplash.com/photo-1558002038-1055907df827?w=400&auto=format&fit=crop&q=80';
+        items = [
+            'मुख्य दरवाजा, कपाट व डिजिटल/स्मार्ट लॉक बसवणे व उघडणे (₹200)',
+            'अडकलेले किंवा तुटलेले कुलूप बदलणे व दुरुस्ती',
+            'डुप्लिकेट चावी व हाय-सिक्युरिटी लॅच इन्स्टॉलेशन',
+            'दरवाजाला इजा न करता तात्काळ लॉक अनलॉकिंग'
+        ];
+    } else if (s.includes('pest')) {
+        icon = '🐜';
+        photo = 'assets/services/pest-control.jpg';
+        items = [
+            'झुरळ (Cockroach), मुंग्या व पालींसाठी जेल व स्प्रे ट्रीटमेंट (₹20/sq ft)',
+            'वाळवी (Termite) व बेड-बग्स (ढेकूण) नियंत्रण',
+            'किचन, बाथरूम व संपूर्ण घराचे सुरक्षित हर्बल/ओडरलेस स्प्रे',
+            'लहान मुले व पाळीव प्राण्यांसाठी पूर्णपणे सुरक्षित केमिकल्स'
+        ];
+    } else if (s.includes('garden')) {
+        icon = '🌱';
+        photo = 'assets/services/gardening.jpg';
+        items = [
+            'बाल्कनी, टेरेस गार्डन व लॉन ट्रिमिंग व देखभाल (₹300/hour)',
+            'कुंड्या बदलणे (Repotting), खत घालणे व माती तयार करणे',
+            'वाळलेली पाने काढणे, रोपांची छाटणी व कीड संरक्षण',
+            'ड्रिप इरिगेशन सेटअप व नवीन शोभिवंत झाडे लावणे'
+        ];
+    } else if (s.includes('glass') || s.includes('slid')) {
+        icon = '🪟';
+        photo = 'assets/services/glass-aluminium.jpg';
+        items = [
+            'अॅल्युमिनियम स्लायडिंग खिडक्या, ट्रॅक व रोलर दुरुस्ती (₹20/sq ft)',
+            'टफन ग्लास (Toughened Glass), आरसा व मॉस्किटो नेट फिटिंग',
+            'खिडकीच्या काचा बदलणे, सिलिकॉन सीलिंग व वॉटरप्रूफिंग',
+            'ऑफिस ग्लास पार्टिशन व बाल्कनी स्लायडिंग काम'
+        ];
+    } else if (s.includes('mov')) {
+        icon = '📦';
+        photo = 'assets/services/moving-shifting.jpg';
+        items = [
+            'घर व ऑफिस शिफ्टिंगसाठी सुरक्षित पॅकिंग व लोडिंग (₹40/km)',
+            'टीव्ही, फ्रिज, काचेच्या वस्तू व फर्निचर बबल-रॅप पॅकिंग',
+            'फर्निचर डिसमँटलिंग व नवीन ठिकाणी री-असेंबली',
+            'प्रशिक्षित कामगार व वेळेवर सुरक्षित डिलिव्हरी'
+        ];
     }
+
     if (iconEl) iconEl.innerText = icon;
+    if (photoEl) {
+        photoEl.src = photo;
+        photoEl.alt = displayName;
+    }
     if (listEl) {
         listEl.innerHTML = items.map(i => `<li>${escapeHtml(i)}</li>`).join('');
     }
