@@ -2553,6 +2553,9 @@ window.recalculateBookingCheckoutBill = recalculateBookingCheckoutBill;
                 minBaseMinutes: 20,
                 startOtp: String(Math.floor(1000 + Math.random() * 9000)),
                 completionOtp: String(Math.floor(1000 + Math.random() * 9000)),
+                preferredWorkerId: (window._selectedPreferredWorker && window._selectedPreferredWorker.uid) ? window._selectedPreferredWorker.uid : null,
+                preferredWorkerName: (window._selectedPreferredWorker && window._selectedPreferredWorker.name) ? window._selectedPreferredWorker.name : null,
+                preferredWorkerMobile: (window._selectedPreferredWorker && window._selectedPreferredWorker.mobile) ? window._selectedPreferredWorker.mobile : null,
                 timestamp: firebase.database.ServerValue.TIMESTAMP
             };
 
@@ -3916,6 +3919,10 @@ _Sent securely via SpeedyHome Family Safety Shield._`;
                     card.style.display = 'none';
                 }
             });
+            window._apkActiveProCategory = category || 'all';
+            if (typeof renderApkProfessionalsList === 'function') {
+                renderApkProfessionalsList();
+            }
         }
 
         function openApkProfileView() {
@@ -5760,3 +5767,342 @@ function closeCustomerOrderInvoice() {
     }
 }
 window.closeCustomerOrderInvoice = closeCustomerOrderInvoice;
+
+
+// ==========================================
+// CHOOSE YOUR PROFESSIONAL (APK APP)
+// ==========================================
+window._apkWorkersCache = [];
+window._apkAvailableOnlyFilter = false;
+window._apkActiveProCategory = 'all';
+window._selectedPreferredWorker = null;
+window._apkModalWorkerUid = null;
+
+function mapServiceToApkCategory(serviceName) {
+    const s = String(serviceName || '').toLowerCase();
+    if (s.includes('plumb')) return 'plumbing';
+    if (s.includes('electr')) return 'electric';
+    if (s.includes('carpent')) return 'carpentry';
+    if (s.includes('paint')) return 'painting';
+    if (s.includes('clean') || s.includes('bath') || s.includes('pest')) return 'cleaning';
+    if (s.includes('ac')) return 'ac';
+    if (s.includes('appl')) return 'appliances';
+    return 'other';
+}
+
+function computeWorkerRatingStats(w) {
+    let avg = 4.9;
+    let count = 0;
+    if (w && w.ratings && typeof w.ratings === 'object') {
+        const vals = Object.values(w.ratings);
+        count = vals.length;
+        if (count > 0) {
+            const sum = vals.reduce((acc, r) => acc + Number(r.rating || 5), 0);
+            avg = Number((sum / count).toFixed(1));
+        }
+    } else if (w && (w.rating !== undefined || w.totalReviews !== undefined)) {
+        avg = Number(w.rating || 4.9);
+        count = Number(w.totalReviews || 0);
+    }
+    return { avg: avg.toFixed(1), count };
+}
+
+function initApkProfessionalsRealtime() {
+    const listEl = document.getElementById('apkProfessionalsList');
+    if (!listEl || typeof database === 'undefined') return;
+    if (window._apkWorkersListenerAttached) return;
+    window._apkWorkersListenerAttached = true;
+
+    database.ref('workers').on('value', (snap) => {
+        const allWorkers = snap.val() || {};
+        const workerMap = new Map();
+
+        if (allWorkers.accounts && allWorkers.accounts.workers) {
+            Object.entries(allWorkers.accounts.workers).forEach(([mob, acc]) => {
+                if (!acc || typeof acc !== 'object') return;
+                const uid = 'local_worker_' + mob;
+                workerMap.set(uid, {
+                    uid,
+                    name: acc.fullName || acc.name || 'SpeedyHome Partner',
+                    mobile: mob,
+                    service: acc.workType || acc.service || 'Cleaning',
+                    area: acc.area || 'Pune',
+                    isDutyOn: Boolean(acc.isDutyOn || acc.dutyStatus === 'ON'),
+                    activeOrderId: acc.activeOrderId || null,
+                    ratings: acc.ratings || {},
+                    rating: acc.rating,
+                    totalReviews: acc.totalReviews,
+                    experience: acc.experience || acc.yearsExperience || 2,
+                    completedJobs: Number(acc.completedJobs || acc.totalJobs || 0),
+                    photo: acc.photo || acc.photoUrl || acc.selfieUrl || null,
+                    verificationStatus: acc.verificationStatus || 'approved'
+                });
+            });
+        }
+
+        Object.entries(allWorkers).forEach(([uid, w]) => {
+            if (uid === 'accounts' || !w || typeof w !== 'object') return;
+            const mob = w.mobile || (uid.startsWith('local_worker_') ? uid.replace('local_worker_', '') : '');
+            const existing = workerMap.get(uid) || (mob ? Array.from(workerMap.values()).find(x => x.mobile === mob) : null);
+            workerMap.set(uid, {
+                uid,
+                name: w.name || w.fullName || (existing && existing.name) || 'SpeedyHome Partner',
+                mobile: mob || (existing && existing.mobile) || '',
+                service: w.service || w.workType || (existing && existing.service) || 'Cleaning',
+                area: w.area || (existing && existing.area) || 'Pune',
+                isDutyOn: Boolean(w.isDutyOn || w.dutyStatus === 'ON' || w.activeOrderId || (existing && existing.isDutyOn)),
+                activeOrderId: w.activeOrderId || (existing && existing.activeOrderId) || null,
+                ratings: w.ratings || (existing && existing.ratings) || {},
+                rating: w.rating !== undefined ? w.rating : (existing && existing.rating),
+                totalReviews: w.totalReviews !== undefined ? w.totalReviews : (existing && existing.totalReviews),
+                experience: w.experience || w.yearsExperience || (existing && existing.experience) || 2,
+                completedJobs: Number(w.completedJobs || w.totalJobs || (existing && existing.completedJobs) || 0),
+                photo: w.photo || w.photoUrl || w.selfieUrl || (existing && existing.photo) || null,
+                verificationStatus: w.verificationStatus || (existing && existing.verificationStatus) || 'approved'
+            });
+        });
+
+        const list = Array.from(workerMap.values())
+            .filter(w => w.verificationStatus !== 'rejected')
+            .map(w => {
+                const stats = computeWorkerRatingStats(w);
+                const isBusy = Boolean(w.activeOrderId);
+                const isAvailable = Boolean(w.isDutyOn && !isBusy);
+                const statusKey = isBusy ? 'busy' : (isAvailable ? 'available' : 'offline');
+                return {
+                    ...w,
+                    ratingAvg: stats.avg,
+                    ratingCount: stats.count,
+                    statusKey,
+                    categoryKey: mapServiceToApkCategory(w.service)
+                };
+            });
+
+        const rank = { available: 0, busy: 1, offline: 2 };
+        list.sort((a, b) => {
+            if (rank[a.statusKey] !== rank[b.statusKey]) return rank[a.statusKey] - rank[b.statusKey];
+            if (Number(b.ratingAvg) !== Number(a.ratingAvg)) return Number(b.ratingAvg) - Number(a.ratingAvg);
+            return b.completedJobs - a.completedJobs;
+        });
+
+        window._apkWorkersCache = list;
+        renderApkProfessionalsList();
+    });
+}
+
+function toggleApkAvailableWorkersOnly() {
+    window._apkAvailableOnlyFilter = !window._apkAvailableOnlyFilter;
+    const btn = document.getElementById('apkAvailableOnlyToggle');
+    if (btn) {
+        if (window._apkAvailableOnlyFilter) {
+            btn.classList.add('bg-emerald-600', 'text-white', 'border-emerald-600');
+            btn.classList.remove('bg-white', 'text-slate-700', 'border-slate-200');
+        } else {
+            btn.classList.remove('bg-emerald-600', 'text-white', 'border-emerald-600');
+            btn.classList.add('bg-white', 'text-slate-700', 'border-slate-200');
+        }
+    }
+    renderApkProfessionalsList();
+}
+window.toggleApkAvailableWorkersOnly = toggleApkAvailableWorkersOnly;
+
+function renderApkProfessionalsList() {
+    const listEl = document.getElementById('apkProfessionalsList');
+    const countBadge = document.getElementById('apkAvailableWorkersCountBadge');
+    if (!listEl) return;
+
+    const all = window._apkWorkersCache || [];
+    const availableCount = all.filter(w => w.statusKey === 'available').length;
+    if (countBadge) {
+        countBadge.innerText = `${availableCount} Available`;
+    }
+
+    const activeCat = (window._apkActiveProCategory || 'all').toLowerCase();
+    const filtered = all.filter(w => {
+        if (window._apkAvailableOnlyFilter && w.statusKey !== 'available') return false;
+        if (activeCat !== 'all' && w.categoryKey !== activeCat && !String(w.service || '').toLowerCase().includes(activeCat)) {
+            return false;
+        }
+        return true;
+    });
+
+    if (filtered.length === 0) {
+        listEl.innerHTML = `
+            <div class="bg-white rounded-2xl p-4 border border-slate-200 text-center space-y-1.5">
+                <p class="text-xs font-bold text-slate-700">या श्रेणीत सध्या कारागीर उपलब्ध नाही.</p>
+                <p class="text-[10px] text-slate-500">All निवडा किंवा थेट Instant Booking करा — आम्ही जवळचा कारागीर पाठवू.</p>
+            </div>
+        `;
+        return;
+    }
+
+    const defaultAvatar = 'https://images.unsplash.com/photo-1540569014015-19a7be504e3a?w=200&auto=format&fit=crop&q=80';
+    listEl.innerHTML = filtered.slice(0, 12).map(w => {
+        const photoUrl = w.photo || defaultAvatar;
+        const statusBadge = w.statusKey === 'available'
+            ? '<span class="inline-flex items-center gap-1 text-[9px] font-black px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">🟢 Available</span>'
+            : (w.statusKey === 'busy'
+                ? '<span class="inline-flex items-center gap-1 text-[9px] font-black px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">🟡 Busy</span>'
+                : '<span class="inline-flex items-center gap-1 text-[9px] font-black px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200">⚪ Offline</span>');
+
+        const expText = `${w.experience || 2}+ yrs exp`;
+        const jobsText = `${w.completedJobs || 0} jobs`;
+        const reviewsText = w.ratingCount > 0 ? `(${w.ratingCount})` : '(New)';
+
+        return `
+            <div onclick="openApkWorkerProfileModal('${escapeHtml(w.uid)}')" class="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-xs hover:shadow-md transition-all flex items-center gap-3 cursor-pointer active:scale-[0.99]">
+                <div class="relative shrink-0">
+                    <img src="${escapeHtml(photoUrl)}" alt="${escapeHtml(w.name)}" onerror="this.onerror=null;this.src='${defaultAvatar}';" class="w-16 h-16 rounded-2xl object-cover border border-slate-200 bg-slate-100">
+                    <span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-blue-600 text-white text-[9px] font-black flex items-center justify-center border-2 border-white shadow-xs" title="Verified">✓</span>
+                </div>
+                <div class="flex-1 min-w-0 space-y-1">
+                    <div class="flex items-start justify-between gap-1.5">
+                        <div class="min-w-0">
+                            <h4 class="text-xs font-black text-slate-900 truncate">${escapeHtml(w.name)}</h4>
+                            <p class="text-[10px] font-bold text-emerald-700 truncate">${escapeHtml(w.service)} • ₹3/min</p>
+                        </div>
+                        ${statusBadge}
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2 text-[10px] text-slate-600 font-semibold">
+                        <span class="text-amber-600 font-black">★ ${escapeHtml(w.ratingAvg)} <span class="text-slate-400 font-medium">${reviewsText}</span></span>
+                        <span class="text-slate-300">•</span>
+                        <span>🧰 ${escapeHtml(expText)}</span>
+                        <span class="text-slate-300">•</span>
+                        <span>✅ ${escapeHtml(jobsText)}</span>
+                    </div>
+                    <div class="flex items-center justify-between pt-0.5">
+                        <span class="text-[10px] text-slate-400 truncate">📍 ${escapeHtml(w.area || 'Pune')}</span>
+                        <button type="button" onclick="event.stopPropagation(); bookSelectedApkWorker('${escapeHtml(w.uid)}')" class="px-3 py-1 rounded-full bg-[#0b5f3a] hover:bg-emerald-700 text-white font-black text-[10px] shadow-xs transition cursor-pointer">
+                            Book Now
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+    }).join('');
+}
+window.renderApkProfessionalsList = renderApkProfessionalsList;
+
+function openApkWorkerProfileModal(uid) {
+    const w = (window._apkWorkersCache || []).find(x => x.uid === uid);
+    if (!w) return;
+    window._apkModalWorkerUid = uid;
+
+    const modal = document.getElementById('apkWorkerProfileModal');
+    if (!modal) return;
+
+    const defaultAvatar = 'https://images.unsplash.com/photo-1540569014015-19a7be504e3a?w=400&auto=format&fit=crop&q=80';
+    const photoEl = document.getElementById('apkWorkerModalPhoto');
+    if (photoEl) photoEl.src = w.photo || defaultAvatar;
+
+    const nameEl = document.getElementById('apkWorkerModalName');
+    if (nameEl) nameEl.innerText = w.name || 'SpeedyHome Partner';
+
+    const subEl = document.getElementById('apkWorkerModalSub');
+    if (subEl) subEl.innerText = `📍 ${w.area || 'Pune'} • ${w.service || 'Home Service'}`;
+
+    const pillEl = document.getElementById('apkWorkerModalStatusPill');
+    if (pillEl) {
+        if (w.statusKey === 'available') {
+            pillEl.className = 'absolute top-4 right-4 text-[11px] font-black px-3 py-1 rounded-full shadow-md backdrop-blur-xs bg-emerald-500 text-white';
+            pillEl.innerText = '🟢 Available Now';
+        } else if (w.statusKey === 'busy') {
+            pillEl.className = 'absolute top-4 right-4 text-[11px] font-black px-3 py-1 rounded-full shadow-md backdrop-blur-xs bg-amber-500 text-slate-950';
+            pillEl.innerText = '🟡 Currently Busy';
+        } else {
+            pillEl.className = 'absolute top-4 right-4 text-[11px] font-black px-3 py-1 rounded-full shadow-md backdrop-blur-xs bg-slate-700 text-white';
+            pillEl.innerText = '⚪ Offline';
+        }
+    }
+
+    const jobsEl = document.getElementById('apkWorkerModalJobs');
+    if (jobsEl) jobsEl.innerText = `${w.completedJobs || 0}+`;
+
+    const expEl = document.getElementById('apkWorkerModalExp');
+    if (expEl) expEl.innerText = `${w.experience || 2}+ Yrs`;
+
+    const ratingEl = document.getElementById('apkWorkerModalRating');
+    if (ratingEl) ratingEl.innerText = `★ ${w.ratingAvg || '4.9'}`;
+
+    const revEl = document.getElementById('apkWorkerModalReviews');
+    if (revEl) revEl.innerText = w.ratingCount > 0 ? `${w.ratingCount} Reviews` : 'Verified Rating';
+
+    const bioEl = document.getElementById('apkWorkerModalBio');
+    if (bioEl) {
+        bioEl.innerText = `${w.name} हे ${w.service} क्षेत्रातील ${w.experience || 2}+ वर्षांचा अनुभव असलेले Aadhaar व Police व्हेरिफाईड कारागीर आहेत (${w.area || 'Pune'}).`;
+    }
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+window.openApkWorkerProfileModal = openApkWorkerProfileModal;
+
+function closeApkWorkerProfileModal() {
+    const modal = document.getElementById('apkWorkerProfileModal');
+    if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+}
+window.closeApkWorkerProfileModal = closeApkWorkerProfileModal;
+
+function bookSelectedApkWorker(uid) {
+    const targetUid = uid || window._apkModalWorkerUid;
+    const w = (window._apkWorkersCache || []).find(x => x.uid === targetUid);
+    if (!w) return;
+
+    window._selectedPreferredWorker = {
+        uid: w.uid,
+        name: w.name,
+        mobile: w.mobile,
+        service: w.service,
+        photo: w.photo || '',
+        rating: w.ratingAvg || '4.9'
+    };
+
+    closeApkWorkerProfileModal();
+
+    const banner = document.getElementById('apkSelectedProfessionalBanner');
+    const defaultAvatar = 'https://images.unsplash.com/photo-1540569014015-19a7be504e3a?w=100&auto=format&fit=crop&q=80';
+    if (banner) {
+        const photoEl = document.getElementById('apkSelectedProPhoto');
+        const nameEl = document.getElementById('apkSelectedProName');
+        const ratingEl = document.getElementById('apkSelectedProRating');
+        if (photoEl) photoEl.src = w.photo || defaultAvatar;
+        if (nameEl) nameEl.innerText = w.name;
+        if (ratingEl) ratingEl.innerText = `★ ${w.ratingAvg || '4.9'}`;
+        banner.classList.remove('hidden');
+        banner.classList.add('flex');
+    }
+
+    const serviceSel = document.getElementById('apkServiceSelect');
+    if (serviceSel && w.service) {
+        const opts = Array.from(serviceSel.options);
+        const match = opts.find(o => o.value.toLowerCase() === String(w.service).toLowerCase() || String(w.service).toLowerCase().includes(o.value.toLowerCase()));
+        if (match) serviceSel.value = match.value;
+    }
+
+    if (typeof openQuickBookingSheet === 'function') {
+        openQuickBookingSheet('instant');
+    }
+    if (typeof window.showSpeedyToast === 'function') {
+        window.showSpeedyToast(`👷 ${w.name} निवडले आहेत!`, 'success');
+    }
+}
+window.bookSelectedApkWorker = bookSelectedApkWorker;
+
+function clearApkSelectedProfessional() {
+    window._selectedPreferredWorker = null;
+    const banner = document.getElementById('apkSelectedProfessionalBanner');
+    if (banner) {
+        banner.classList.add('hidden');
+        banner.classList.remove('flex');
+    }
+}
+window.clearApkSelectedProfessional = clearApkSelectedProfessional;
+
+if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initApkProfessionalsRealtime);
+} else {
+    initApkProfessionalsRealtime();
+}

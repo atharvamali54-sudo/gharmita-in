@@ -1878,6 +1878,28 @@
                 </div>
             </div>
 
+            <!-- Choose Your Professional (Available Workers List - APK App) -->
+            <section id="apkProfessionalsSection" class="space-y-2.5 pt-1">
+                <div class="flex items-center justify-between px-0.5">
+                    <div>
+                        <h3 class="text-xs font-black text-slate-900 uppercase tracking-wider flex items-center gap-1.5">
+                            <span>👷 Choose Your Professional</span>
+                            <span id="apkAvailableWorkersCountBadge" class="text-[9px] font-black bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">Live</span>
+                        </h3>
+                        <p class="text-[10px] text-slate-500 font-medium">तुमच्या आवडीचा अनुभवी कारागीर निवडा</p>
+                    </div>
+                    <button type="button" id="apkAvailableOnlyToggle" onclick="toggleApkAvailableWorkersOnly()" class="text-[10px] font-extrabold px-2.5 py-1 rounded-full border border-slate-200 bg-white text-slate-700 hover:bg-emerald-50 hover:border-emerald-300 transition shadow-2xs cursor-pointer">
+                        🟢 Available Only
+                    </button>
+                </div>
+
+                <div id="apkProfessionalsList" class="space-y-2.5">
+                    <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs text-center text-xs text-slate-500 font-medium">
+                        <i class="fa-solid fa-spinner fa-spin text-emerald-600 mr-1.5"></i> उपलब्ध कारागीर शोधत आहोत...
+                    </div>
+                </div>
+            </section>
+
                         <!-- Main Stats (3-Column Grid) -->
             <div class="grid grid-cols-3 divide-x divide-slate-100 py-3 border-y border-slate-100 text-center bg-slate-50/60 rounded-2xl mx-1 sm:mx-4">
                 <div class="flex flex-col items-center px-1">
@@ -2146,6 +2168,69 @@
         </div><!-- /#apkDedicatedProfileScreen -->
 
         <!-- ==========================================
+             PROFESSIONAL PROFILE DETAIL MODAL (#apkWorkerProfileModal)
+             Matches modern mobile app UI: Photo, Name, Rating, Experience, Completed Jobs, Status & Hire Now
+             ========================================== -->
+        <div id="apkWorkerProfileModal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-xs z-50 hidden flex-col justify-end transition-all">
+            <div class="bg-white rounded-t-3xl max-w-md w-full mx-auto max-h-[92vh] flex flex-col shadow-2xl overflow-hidden animate-slide-up">
+                <!-- Hero Photo Header -->
+                <div class="relative h-56 bg-gradient-to-br from-slate-800 to-slate-900 overflow-hidden shrink-0">
+                    <img id="apkWorkerModalPhoto" src="" alt="Professional" class="w-full h-full object-cover">
+                    <div class="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-slate-950/30"></div>
+                    <button type="button" onclick="closeApkWorkerProfileModal()" class="absolute top-4 left-4 w-9 h-9 rounded-full bg-white/90 hover:bg-white text-slate-900 flex items-center justify-center shadow-md cursor-pointer transition">
+                        <i class="fa-solid fa-arrow-left text-sm"></i>
+                    </button>
+                    <span id="apkWorkerModalStatusPill" class="absolute top-4 right-4 text-[11px] font-black px-3 py-1 rounded-full shadow-md backdrop-blur-xs bg-emerald-500 text-white">
+                        🟢 Available
+                    </span>
+                    <div class="absolute bottom-3.5 left-4 right-4 text-white">
+                        <div class="flex items-center gap-1.5">
+                            <h3 id="apkWorkerModalName" class="text-lg font-black leading-tight">-</h3>
+                            <span class="bg-blue-500 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full">✓ Verified</span>
+                        </div>
+                        <p id="apkWorkerModalSub" class="text-xs text-slate-200 font-medium mt-0.5">📍 Pune • Home Service</p>
+                    </div>
+                </div>
+
+                <!-- Scrollable Stats & Bio -->
+                <div class="overflow-y-auto p-4 space-y-4">
+                    <!-- 3-Column Stats (Jobs Completed, Years Experience, Rating) -->
+                    <div class="grid grid-cols-3 divide-x divide-slate-200 bg-slate-50 border border-slate-200/80 rounded-2xl py-3 text-center">
+                        <div class="px-2">
+                            <strong id="apkWorkerModalJobs" class="text-base font-black text-slate-900 block">0+</strong>
+                            <span class="text-[10px] font-semibold text-slate-500">Jobs Completed</span>
+                        </div>
+                        <div class="px-2">
+                            <strong id="apkWorkerModalExp" class="text-base font-black text-slate-900 block">2+ Yrs</strong>
+                            <span class="text-[10px] font-semibold text-slate-500">Experience</span>
+                        </div>
+                        <div class="px-2">
+                            <strong id="apkWorkerModalRating" class="text-base font-black text-amber-600 block">★ 4.9</strong>
+                            <span id="apkWorkerModalReviews" class="text-[10px] font-semibold text-slate-500">Verified Rating</span>
+                        </div>
+                    </div>
+
+                    <!-- Expertise & Rate -->
+                    <div class="rounded-2xl border border-slate-200 p-3.5 space-y-2 bg-white">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-black text-slate-800 uppercase tracking-wider">सेवा व कौशल्य (Expertise)</span>
+                            <span class="text-xs font-black text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">₹3/min (Base ₹60)</span>
+                        </div>
+                        <p id="apkWorkerModalBio" class="text-xs text-slate-600 leading-relaxed">
+                            SpeedyHome कडून Aadhaar व Police व्हेरिफाईड अनुभवी कारागीर. वेळेवर सेवा व पारदर्शक बिलिंग.
+                        </p>
+                    </div>
+
+                    <!-- Hire Now CTA -->
+                    <button type="button" id="apkWorkerModalHireBtn" onclick="bookSelectedApkWorker()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#0b5f3a] to-emerald-600 hover:from-emerald-700 hover:to-emerald-500 text-white font-black text-sm shadow-lg shadow-emerald-600/25 transition active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2">
+                        <span>Hire Now • आत्ता बुक करा</span>
+                        <i class="fa-solid fa-arrow-right text-xs"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==========================================
              SLIDE-UP QUICK BOOKING SHEET (#apkQuickBookingSheet)
              Contains #apkBookingForm with ALL preserved inputs & functionality
              ========================================== -->
@@ -2169,7 +2254,23 @@
                 <!-- Scrollable Form Container -->
                 <div class="overflow-y-auto p-4 space-y-3 pb-8">
                     <form id="apkBookingForm" onsubmit="handleApkFormSubmit(event)" class="space-y-2.5">
-                        
+                        <!-- Selected Professional Banner (When chosen from Choose Your Professional) -->
+                        <div id="apkSelectedProfessionalBanner" class="hidden items-center justify-between gap-2.5 p-2.5 rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 shadow-2xs">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <img id="apkSelectedProPhoto" src="" alt="Worker" class="w-10 h-10 rounded-xl object-cover border border-emerald-300 shrink-0 bg-white">
+                                <div class="min-w-0">
+                                    <span class="text-[9px] font-black uppercase tracking-wider text-emerald-700 block">Selected Professional</span>
+                                    <div class="flex items-center gap-1.5">
+                                        <strong id="apkSelectedProName" class="text-xs font-black text-slate-900 truncate">-</strong>
+                                        <span id="apkSelectedProRating" class="text-[10px] font-bold text-amber-600 shrink-0">★ 4.9</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <button type="button" onclick="clearApkSelectedProfessional()" class="w-7 h-7 rounded-full bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-600 border border-slate-200 flex items-center justify-center text-xs font-bold shrink-0 cursor-pointer" title="Clear">
+                                ✕
+                            </button>
+                        </div>
+
                         <!-- Row 1: Select Service & Pune Area (2 Columns) -->
                         <div class="grid grid-cols-2 gap-2">
                             <div>
@@ -2958,7 +3059,7 @@
     <script src="js/ui-3d.js?v=1"></script>
     <script src="js/firebase.js?v=43"></script>
     <script src="js/call-masking.js?v=43"></script>
-    <script src="js/customer.js?v=68"></script>
+    <script src="js/customer.js?v=69"></script>
     <script src="js/pwa.js?v=68"></script>
     <script src="js/i18n.js?v=6"></script>
 
