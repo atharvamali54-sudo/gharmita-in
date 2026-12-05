@@ -2685,6 +2685,31 @@ _Sent securely via SpeedyHome Family Safety Shield._`;
         }
 
         const lastTrackedCustomerOrderStatus = {};
+        const lastTrackedCustomerPauseState = {};
+        const lastTrackedCustomerResumeOtp = {};
+
+        function showCustomerPauseResumeAlert(type, title, body) {
+            const banner = document.getElementById('customerPauseResumeAlertBanner');
+            const iconEl = document.getElementById('pauseResumeAlertIcon');
+            const titleEl = document.getElementById('pauseResumeAlertTitle');
+            const bodyEl = document.getElementById('pauseResumeAlertBody');
+            if (!banner) return;
+
+            if (type === 'paused') {
+                banner.className = 'fixed top-4 right-4 left-4 sm:left-auto sm:max-w-md z-[105] bg-gradient-to-r from-amber-600 to-orange-600 text-white shadow-2xl border-2 border-amber-300/70 rounded-2xl px-4 py-3.5 transition-all duration-300';
+                if (iconEl) iconEl.innerText = '⏸️';
+            } else if (type === 'resume_otp') {
+                banner.className = 'fixed top-4 right-4 left-4 sm:left-auto sm:max-w-md z-[105] bg-gradient-to-r from-indigo-600 to-purple-700 text-white shadow-2xl border-2 border-indigo-300/70 rounded-2xl px-4 py-3.5 transition-all duration-300';
+                if (iconEl) iconEl.innerText = '🔑';
+            } else {
+                banner.className = 'fixed top-4 right-4 left-4 sm:left-auto sm:max-w-md z-[105] bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-2xl border-2 border-emerald-300/70 rounded-2xl px-4 py-3.5 transition-all duration-300';
+                if (iconEl) iconEl.innerText = '▶️';
+            }
+            if (titleEl) titleEl.innerText = title;
+            if (bodyEl) bodyEl.innerText = body;
+            banner.classList.remove('hidden');
+        }
+        window.showCustomerPauseResumeAlert = showCustomerPauseResumeAlert;
 
         function trackLiveStatus(orderId) {
             if (!orderId) return;
@@ -2744,6 +2769,84 @@ _Sent securely via SpeedyHome Family Safety Shield._`;
                     }
                 }
                 lastTrackedCustomerOrderStatus[orderId] = data.status;
+
+                // Pause / Resume & Resume-OTP Notifications
+                const prevPaused = lastTrackedCustomerPauseState[orderId];
+                const isNowPaused = data.status === 'In Progress' && !!data.isWorkPaused;
+                const workerDisplay = data.workerName || 'स्पीडीहोम कामगार';
+                const pushApi = window.SpeedyHomePush || window.GharBandhuPush;
+
+                if (data.status === 'In Progress') {
+                    if (prevPaused !== true && isNowPaused) {
+                        showCustomerPauseResumeAlert(
+                            'paused',
+                            '⏸️ काम तात्पुरते थांबवले आहे',
+                            `${workerDisplay} यांनी काम पॉज केले आहे. या वेळेचे शुल्क आकारले जाणार नाही.`
+                        );
+                        if (pushApi && typeof pushApi.showSystemNotification === 'function') {
+                            pushApi.showSystemNotification({
+                                title: '⏸️ काम तात्पुरते थांबवले आहे',
+                                body: `${workerDisplay} यांनी काम तात्पुरते पॉज केले आहे (शुल्क लागू नाही).`,
+                                url: 'customer.html',
+                                tag: 'cust-pause-' + orderId
+                            });
+                        }
+                    } else if (prevPaused === true && !isNowPaused) {
+                        showCustomerPauseResumeAlert(
+                            'resumed',
+                            '▶️ काम पुन्हा सुरू झाले!',
+                            `${workerDisplay} यांनी काम आणि लाईव्ह टायमर पुन्हा सुरू केले आहेत.`
+                        );
+                        if (pushApi && typeof pushApi.showSystemNotification === 'function') {
+                            pushApi.showSystemNotification({
+                                title: '▶️ काम पुन्हा सुरू झाले!',
+                                body: `${workerDisplay} यांनी काम व टायमर पुन्हा सुरू केले आहेत.`,
+                                url: 'customer.html',
+                                tag: 'cust-resume-' + orderId
+                            });
+                        }
+                        delete lastTrackedCustomerResumeOtp[orderId];
+                    }
+                    lastTrackedCustomerPauseState[orderId] = isNowPaused;
+                } else {
+                    delete lastTrackedCustomerPauseState[orderId];
+                    delete lastTrackedCustomerResumeOtp[orderId];
+                }
+
+                // Resume OTP Display & Notification
+                const resumeOtpCard = document.getElementById('customerResumeOtpCard');
+                const resumeOtpDisp = document.getElementById('customerResumeOtpDisplay');
+                const apkResumeCard = document.getElementById('apkResumeOtpCard');
+                const apkResumeDisp = document.getElementById('apkResumeOtpDisplay');
+                const activeResumeOtp = (isNowPaused && data.resumeOtpRequested && data.resumeOtp) ? String(data.resumeOtp).trim() : '';
+
+                if (activeResumeOtp) {
+                    if (resumeOtpCard) resumeOtpCard.classList.remove('hidden');
+                    if (resumeOtpDisp) resumeOtpDisp.innerText = activeResumeOtp;
+                    if (apkResumeCard) apkResumeCard.classList.remove('hidden');
+                    if (apkResumeDisp) apkResumeDisp.innerText = activeResumeOtp;
+
+                    if (lastTrackedCustomerResumeOtp[orderId] !== activeResumeOtp) {
+                        lastTrackedCustomerResumeOtp[orderId] = activeResumeOtp;
+                        showCustomerPauseResumeAlert(
+                            'resume_otp',
+                            `▶️ पुन्हा सुरू OTP: ${activeResumeOtp}`,
+                            `${workerDisplay} पुन्हा काम सुरू करू इच्छितात. त्यांना हा नवा OTP द्या: ${activeResumeOtp}`
+                        );
+                        if (pushApi && typeof pushApi.showSystemNotification === 'function') {
+                            pushApi.showSystemNotification({
+                                title: `▶️ काम पुन्हा सुरू OTP: ${activeResumeOtp}`,
+                                body: `${workerDisplay} पुन्हा काम सुरू करू इच्छितात. नवा OTP: ${activeResumeOtp}`,
+                                url: 'customer.html',
+                                tag: 'cust-resume-otp-' + orderId
+                            });
+                        }
+                    }
+                } else {
+                    if (resumeOtpCard) resumeOtpCard.classList.add('hidden');
+                    if (apkResumeCard) apkResumeCard.classList.add('hidden');
+                    delete lastTrackedCustomerResumeOtp[orderId];
+                }
 
                 if (prevStatus && prevStatus !== data.status) {
                     const ordersModalEl = document.getElementById('myOrdersModal');
@@ -3450,6 +3553,12 @@ _Sent securely via SpeedyHome Family Safety Shield._`;
                                     <span><i class="fa-solid fa-stopwatch mr-1"></i> काम सुरू आहे (₹३/मि. मीटर चालू)</span>
                                     ${order.workStartedAt ? `<span class="font-mono text-[10px] bg-white px-2 py-0.5 rounded border border-emerald-200">${Math.max(1, Math.ceil((Date.now() - Number(order.workStartedAt)) / 60000))} मि. पासून</span>` : ''}
                                 </div>
+                                ${order.isWorkPaused && order.resumeOtpRequested && order.resumeOtp ? `
+                                    <div class="bg-amber-50 border-2 border-amber-400 rounded-lg px-2.5 py-1.5 flex items-center justify-between animate-pulse">
+                                        <span class="text-[10px] font-bold text-amber-900"><i class="fa-solid fa-play text-amber-600 mr-1"></i> पुन्हा सुरू OTP:</span>
+                                        <span class="font-mono font-black text-sm tracking-widest text-orange-700">${escapeHtml(String(order.resumeOtp))}</span>
+                                    </div>
+                                ` : ''}
                                 ${order.completionOtp ? `
                                     <div class="bg-white border border-emerald-300 rounded-lg px-2.5 py-1.5 flex items-center justify-between">
                                         <span class="text-[10px] font-bold text-emerald-900"><i class="fa-solid fa-key text-amber-500 mr-1"></i> काम पूर्ण OTP:</span>

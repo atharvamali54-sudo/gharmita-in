@@ -927,6 +927,41 @@ Today: ₹<span id="todayEarnings">0</span> (<span id="todayJobsCount">0</span> 
     </div>
 </div>
 
+<!-- Worker Resume Work OTP Verification Modal -->
+<div id="workerResumeOtpModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-5 sm:p-6 shadow-2xl border border-amber-200 text-center space-y-4 relative animate-in zoom-in-95 duration-200">
+        <button type="button" onclick="closeWorkerResumeOtpModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 text-base font-bold w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center transition">✕</button>
+
+        <div class="w-14 h-14 rounded-2xl bg-amber-100 text-amber-600 text-2xl flex items-center justify-center mx-auto shadow-sm">
+            <i class="fa-solid fa-play"></i>
+        </div>
+
+        <div>
+            <h3 class="font-black text-slate-900 text-base">काम पुन्हा सुरू करण्यासाठी OTP टाका</h3>
+            <p class="text-xs text-slate-500 mt-1">ग्राहकाला स्क्रीनवर व नोटिफिकेशनमध्ये नवा ४-अंकी Resume OTP पाठवला आहे. तो OTP येथे टाका:</p>
+        </div>
+
+        <div>
+            <input type="text" id="workerResumeOtpInput" maxlength="4" inputmode="numeric" placeholder="••••" onkeydown="if(event.key==='Enter'){event.preventDefault();submitWorkerResumeOtp();}" class="w-full text-center text-3xl font-black tracking-[0.4em] bg-slate-50 border-2 border-amber-300 focus:border-emerald-600 rounded-2xl py-2.5 px-4 outline-none transition shadow-inner">
+        </div>
+
+        <div id="workerResumeOtpStatusMsg" class="hidden text-xs font-bold p-2.5 rounded-xl text-center"></div>
+
+        <div class="grid grid-cols-2 gap-2">
+            <button type="button" onclick="closeWorkerResumeOtpModal()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs transition cursor-pointer">
+                रद्द करा
+            </button>
+            <button type="button" id="verifyResumeOtpBtn" onclick="submitWorkerResumeOtp()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 rounded-xl text-xs transition shadow-md flex items-center justify-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-check"></i> व्हेरिफाय व सुरू करा
+            </button>
+        </div>
+
+        <button type="button" onclick="resendWorkerResumeOtp()" id="resendResumeOtpBtn" class="text-xs font-bold text-blue-600 hover:text-blue-700 hover:underline block mx-auto cursor-pointer">
+            <i class="fa-solid fa-rotate-right mr-1"></i> नवा Resume OTP पुन्हा पाठवा
+        </button>
+    </div>
+</div>
+
 <!-- Add Credit Custom Amount Modal -->
 <div id="creditModal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
     <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 text-center space-y-4 relative">

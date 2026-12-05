@@ -2351,7 +2351,7 @@ function renderJobs() {
 
                 <div class="grid grid-cols-2 gap-2">
                     <button onclick="toggleWorkerJobPause('${key}')" class="py-2.5 px-3 rounded-xl font-bold text-xs transition shadow-sm flex items-center justify-center gap-1.5 ${item.isWorkPaused ? 'bg-amber-500 hover:bg-amber-600 text-white' : 'bg-slate-200 hover:bg-slate-300 text-slate-800'}">
-                        ${item.isWorkPaused ? '<i class="fa-solid fa-play mr-1"></i> Resume Work' : '<i class="fa-solid fa-pause mr-1"></i> Pause (सामान)'}
+                        ${item.isWorkPaused ? '<i class="fa-solid fa-play mr-1"></i> Resume Work (OTP)' : '<i class="fa-solid fa-pause mr-1"></i> Pause (सामान)'}
                     </button>
                     <button onclick="openWorkCompletionOtpModal('${key}')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-3 rounded-xl text-xs transition shadow-md flex items-center justify-center gap-1.5">
                         <i class="fa-solid fa-flag-checkered mr-1"></i> Complete Work
@@ -4141,6 +4141,150 @@ function verifyAndStartJob(orderId, codeOrPin) {
     });
 }
 
+let currentResumingOrderId = null;
+
+function openWorkerResumeOtpModal(orderId, forceNewOtp) {
+    const activeOrder = getActiveOrderForCurrentWorker();
+    const ord = activeOrder && activeOrder.orderId === orderId ? activeOrder.order : (allOrdersData && allOrdersData[orderId]);
+    if (!ord) {
+        alert("ही order तुमची active order नाही.");
+        return;
+    }
+
+    currentResumingOrderId = orderId;
+    const modal = document.getElementById('workerResumeOtpModal');
+    const input = document.getElementById('workerResumeOtpInput');
+    const statusMsg = document.getElementById('workerResumeOtpStatusMsg');
+    if (input) input.value = '';
+    if (statusMsg) {
+        statusMsg.className = 'hidden text-xs font-bold p-2.5 rounded-xl text-center';
+        statusMsg.innerText = '';
+    }
+
+    const newResumeOtp = String(Math.floor(1000 + Math.random() * 9000));
+    if (forceNewOtp !== false || !ord.resumeOtp) {
+        ord.resumeOtp = newResumeOtp;
+        ord.resumeOtpRequested = true;
+        database.ref("orders/" + orderId).update({
+            resumeOtp: newResumeOtp,
+            resumeOtpRequested: true,
+            resumeOtpGeneratedAt: firebase.database.ServerValue.TIMESTAMP
+        }).then(() => {
+            if (typeof sendResumeOtpEmail === 'function') sendResumeOtpEmail(ord, newResumeOtp);
+            if (statusMsg) {
+                statusMsg.className = 'text-xs font-bold p-2.5 rounded-xl text-center bg-blue-50 text-blue-700 border border-blue-200 block';
+                statusMsg.innerText = '📲 ग्राहकाला नवा ४-अंकी Resume OTP पाठवला आहे!';
+            }
+        }).catch(() => {});
+    }
+
+    if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+    if (input) setTimeout(() => { try { input.focus(); } catch (e) {} }, 140);
+}
+
+function closeWorkerResumeOtpModal() {
+    const modal = document.getElementById('workerResumeOtpModal');
+    if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+    const input = document.getElementById('workerResumeOtpInput');
+    if (input) input.value = '';
+}
+
+function sendResumeOtpEmail(orderData, otp) {
+    let customerEmail = orderData.customerEmail || '';
+    if (!customerEmail && orderData.customerMobile) {
+        const savedUser = localStorage.getItem('gharmitra_user_customer_' + orderData.customerMobile) || localStorage.getItem('gharmitra_user_' + orderData.customerMobile);
+        if (savedUser) {
+            try { customerEmail = JSON.parse(savedUser).email || ''; } catch (e) {}
+        }
+    }
+    if (customerEmail && window.emailjs) {
+        emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+            to_email: customerEmail,
+            email: customerEmail,
+            user_email: customerEmail,
+            otp_code: otp,
+            message: `SpeedyHome.online: कारागीर पुन्हा काम सुरू करू इच्छितात. काम पुन्हा सुरू करण्यासाठी नवा OTP: ${otp}`
+        }).catch(err => console.warn("Resume OTP email error:", err));
+    }
+}
+
+function resendWorkerResumeOtp() {
+    if (!currentResumingOrderId) return;
+    openWorkerResumeOtpModal(currentResumingOrderId, true);
+}
+
+function submitWorkerResumeOtp() {
+    const orderId = currentResumingOrderId;
+    if (!orderId) return;
+    const input = document.getElementById('workerResumeOtpInput');
+    const enteredOtp = (input ? input.value : '').trim();
+    const statusMsg = document.getElementById('workerResumeOtpStatusMsg');
+    const btn = document.getElementById('verifyResumeOtpBtn');
+
+    if (!enteredOtp || enteredOtp.length !== 4) {
+        if (statusMsg) {
+            statusMsg.className = 'text-xs font-bold p-2.5 rounded-xl text-center bg-red-50 text-red-600 border border-red-200 block';
+            statusMsg.innerText = 'कृपया ग्राहकाच्या स्क्रीनवरील ४-अंकी Resume OTP टाका.';
+        }
+        return;
+    }
+
+    if (btn) btn.disabled = true;
+    database.ref("orders/" + orderId).once("value").then(snap => {
+        const ord = snap.val();
+        if (!ord) {
+            alert("ऑर्डर सापडली नाही.");
+            return;
+        }
+        const expectedOtp = String(ord.resumeOtp || '').trim();
+        if (!expectedOtp || enteredOtp !== expectedOtp) {
+            if (statusMsg) {
+                statusMsg.className = 'text-xs font-bold p-2.5 rounded-xl text-center bg-red-50 text-red-600 border border-red-200 block';
+                statusMsg.innerText = '❌ चुकीचा OTP! ग्राहकाच्या स्क्रीनवर आलेला नवा ४-अंकी Resume OTP टाका.';
+            }
+            return;
+        }
+
+        const now = Date.now();
+        const pauseStarted = Number(ord.workCurrentPauseStartedAt || now);
+        const addedPausedSec = Math.max(0, Math.floor((now - pauseStarted) / 1000));
+        const totalPausedSec = Number(ord.totalPausedSeconds || 0) + addedPausedSec;
+
+        const resumePayload = {
+            isWorkPaused: false,
+            workCurrentPauseStartedAt: null,
+            totalPausedSeconds: totalPausedSec,
+            lastResumedAt: now,
+            resumeOtpRequested: false,
+            resumeOtp: null
+        };
+        if (allOrdersData && allOrdersData[orderId]) {
+            Object.assign(allOrdersData[orderId], resumePayload);
+        }
+
+        return database.ref("orders/" + orderId).update(resumePayload).then(() => {
+            closeWorkerResumeOtpModal();
+            if (typeof showApkToast === 'function') {
+                showApkToast("▶️ OTP व्हेरिफाय झाला! काम पुन्हा सुरू झाले.");
+            } else {
+                alert("▶️ OTP व्हेरिफाय झाला! काम आणि टायमर पुन्हा सुरू झाले.");
+            }
+            renderJobs();
+        });
+    }).catch(err => {
+        console.error("Resume OTP verification error:", err);
+        alert("OTP पडताळणी करताना त्रुटी आली.");
+    }).finally(() => {
+        if (btn) btn.disabled = false;
+    });
+}
+
 function toggleWorkerJobPause(orderId) {
     const activeOrder = getActiveOrderForCurrentWorker();
     if (!activeOrder || activeOrder.orderId !== orderId) return;
@@ -4148,39 +4292,35 @@ function toggleWorkerJobPause(orderId) {
     const now = Date.now();
 
     if (ord.isWorkPaused) {
-        // Resume work
-        const pauseStarted = Number(ord.workCurrentPauseStartedAt || now);
-        const addedPausedSec = Math.max(0, Math.floor((now - pauseStarted) / 1000));
-        const totalPausedSec = Number(ord.totalPausedSeconds || 0) + addedPausedSec;
-        database.ref("orders/" + orderId).update({
-            isWorkPaused: false,
-            workCurrentPauseStartedAt: null,
-            totalPausedSeconds: totalPausedSec,
-            lastResumedAt: now
-        }).then(() => {
-            if (typeof showApkToast === 'function') {
-                showApkToast("▶️ काम पुन्हा सुरू झाले!");
-            } else {
-                alert("▶️ काम पुन्हा सुरू झाले!");
-            }
-            renderJobs();
-        });
+        // Require customer Resume OTP notification & verification before resuming work
+        openWorkerResumeOtpModal(orderId, true);
     } else {
-        // Pause work (for buying materials etc.)
-        database.ref("orders/" + orderId).update({
+        // Pause work -> Customer gets notified immediately
+        const pausePayload = {
             isWorkPaused: true,
             workCurrentPauseStartedAt: now,
-            lastPausedAt: now
-        }).then(() => {
+            lastPausedAt: now,
+            resumeOtpRequested: false,
+            resumeOtp: null
+        };
+        if (allOrdersData && allOrdersData[orderId]) {
+            Object.assign(allOrdersData[orderId], pausePayload);
+        }
+        database.ref("orders/" + orderId).update(pausePayload).then(() => {
             if (typeof showApkToast === 'function') {
-                showApkToast("⏸️ काम पॉज केले आहे (सामान खरेदी)!");
+                showApkToast("⏸️ काम पॉज केले आहे! ग्राहकाला सूचना पाठवली आहे.");
             } else {
-                alert("⏸️ काम पॉज केले आहे (सामान खरेदीसाठी)!\nया काळात ग्राहकाला कोणतेही बिल आकारले जाणार नाही.");
+                alert("⏸️ काम पॉज केले आहे आणि ग्राहकाला सूचना पाठवली आहे!\nया काळात ग्राहकाला कोणतेही बिल आकारले जाणार नाही.\n\nपुन्हा सुरू करताना ग्राहकाकडून नवा Resume OTP घ्यावा लागेल.");
             }
             renderJobs();
         });
     }
 }
+
+window.openWorkerResumeOtpModal = openWorkerResumeOtpModal;
+window.closeWorkerResumeOtpModal = closeWorkerResumeOtpModal;
+window.resendWorkerResumeOtp = resendWorkerResumeOtp;
+window.submitWorkerResumeOtp = submitWorkerResumeOtp;
 
 window.openWorkerQrScannerModal = openWorkerQrScannerModal;
 window.closeWorkerQrScannerModal = closeWorkerQrScannerModal;
