@@ -1795,8 +1795,8 @@ populateBookingProfile();
                     submitBtn.className = 'w-full bg-red-600 hover:bg-red-700 text-white font-black py-3.5 rounded-xl shadow-lg shadow-red-500/25 transition text-sm flex items-center justify-center gap-2 mt-4 cursor-pointer';
                     submitBtn.innerHTML = '<i class="fa-solid fa-bolt text-yellow-300"></i> <span>₹५० भरा आणि १०-मिनिट इमर्जन्सी बुक करा</span>';
                 } else {
-                    submitBtn.className = 'w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3.5 rounded-xl shadow-md transition text-sm flex items-center justify-center gap-2 mt-4 cursor-pointer';
-                    submitBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> <span>Book Appointment Now</span>';
+                    submitBtn.className = 'w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold py-3.5 rounded-xl shadow-md transition text-sm flex items-center justify-center gap-2 mt-4 cursor-pointer';
+                    submitBtn.innerHTML = '<i id="submitBtnIcon" class="fa-solid fa-lock text-xs"></i> <span id="submitBtnText">Proceed to Pay ₹99 &amp; Confirm Booking</span>';
                 }
             }
             if (apkSubmitBtn) {
@@ -1806,8 +1806,11 @@ populateBookingProfile();
                     apkSubmitBtn.innerHTML = '<i class="fa-solid fa-bolt text-yellow-300"></i> <span>₹५० भरा आणि १०-मिनिट इमर्जन्सी बुक करा</span>';
                 } else {
                     apkSubmitBtn.className = 'w-full bg-[#1868fe] hover:bg-blue-700 active:scale-[0.99] text-white font-extrabold text-sm py-3 px-5 rounded-xl shadow-md shadow-blue-500/20 transition flex items-center justify-center gap-2 cursor-pointer';
-                    apkSubmitBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> <span>Book Appointment Now (फक्त ₹३/मि.)</span>';
+                    apkSubmitBtn.innerHTML = '<i class="fa-solid fa-paper-plane"></i> <span id="apkSubmitBtnText">Proceed to Pay ₹99 &amp; Confirm Booking</span>';
                 }
+            }
+            if (!isEmergency && typeof recalculateBookingCheckoutBill === 'function') {
+                try { recalculateBookingCheckoutBill(); } catch (e) {}
             }
         }
         window.resetSubmitButtons = resetSubmitButtons;
@@ -1818,8 +1821,17 @@ populateBookingProfile();
             if (!cleanMob || cleanMob.length !== 10) return null;
 
             try {
-                const snap = await database.ref("orders").once("value");
-                const all = snap.val() || {};
+                let all = null;
+                try {
+                    const snap = await Promise.race([
+                        database.ref("orders").once("value"),
+                        new Promise((_, rej) => setTimeout(() => rej(new Error('orders_timeout')), 4000))
+                    ]);
+                    all = snap.val() || {};
+                } catch (sdkErr) {
+                    const resp = await fetch('https://gharkam-6c879-default-rtdb.firebaseio.com/orders.json');
+                    all = resp.ok ? (await resp.json() || {}) : {};
+                }
                 for (const [orderId, ord] of Object.entries(all)) {
                     if (!ord) continue;
                     const ordMob = String(ord.customerMobile || '').replace(/\D/g, '').slice(-10);
@@ -2204,20 +2216,41 @@ window.recalculateBookingCheckoutBill = recalculateBookingCheckoutBill;
             }
 
             // Check if customer has any unpaid disputed order before proceeding
-            const unpaidOrder = await checkCustomerUnpaidDues(mobile);
-            if (unpaidOrder) {
-                openUnpaidDuesModal(unpaidOrder);
-                resetSubmitButtons(isEmergency);
-                return;
+            try {
+                const unpaidOrder = await checkCustomerUnpaidDues(mobile);
+                if (unpaidOrder) {
+                    openUnpaidDuesModal(unpaidOrder);
+                    resetSubmitButtons(isEmergency);
+                    return;
+                }
+            } catch (dueErr) {
+                console.warn('Unpaid dues pre-check skipped:', dueErr);
             }
 
             // Enforce minimum ₹180 wallet balance before booking appointment
             let latestWalletBal = Number(customerWalletBalance || 0);
-            if (typeof database !== 'undefined' && mobile) {
+            if (mobile) {
                 try {
-                    const balSnap = await database.ref(`customers/${mobile}/walletBalance`).once('value');
-                    if (balSnap.exists()) {
-                        latestWalletBal = Number(balSnap.val() || 0);
+                    let fetchedBal = null;
+                    if (typeof database !== 'undefined') {
+                        try {
+                            const balSnap = await Promise.race([
+                                database.ref(`customers/${mobile}/walletBalance`).once('value'),
+                                new Promise((_, rej) => setTimeout(() => rej(new Error('wallet_timeout')), 3500))
+                            ]);
+                            if (balSnap && balSnap.exists()) {
+                                fetchedBal = Number(balSnap.val() || 0);
+                            }
+                        } catch (sdkWalletErr) {
+                            const r = await fetch(`https://gharkam-6c879-default-rtdb.firebaseio.com/customers/${encodeURIComponent(mobile)}/walletBalance.json`);
+                            if (r && r.ok) {
+                                const val = await r.json();
+                                if (val !== null && val !== undefined) fetchedBal = Number(val || 0);
+                            }
+                        }
+                    }
+                    if (fetchedBal !== null && !isNaN(fetchedBal)) {
+                        latestWalletBal = fetchedBal;
                         customerWalletBalance = latestWalletBal;
                         if (typeof updateCustomerWalletUI === 'function') updateCustomerWalletUI();
                     }
@@ -2535,7 +2568,23 @@ window.recalculateBookingCheckoutBill = recalculateBookingCheckoutBill;
                 payload.paidToAdminAt = firebase.database.ServerValue.TIMESTAMP;
             }
 
-            await newOrderRef.set(payload);
+            try {
+                await Promise.race([
+                    newOrderRef.set(payload),
+                    new Promise((_, rej) => setTimeout(() => rej(new Error('order_save_timeout')), 8000))
+                ]);
+            } catch (saveSdkErr) {
+                const restSavePayload = { ...payload, timestamp: Date.now() };
+                if (restSavePayload.paidToAdminAt) restSavePayload.paidToAdminAt = Date.now();
+                const restResp = await fetch(`https://gharkam-6c879-default-rtdb.firebaseio.com/orders/${encodeURIComponent(currentOrderId)}.json`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(restSavePayload)
+                });
+                if (!restResp.ok) {
+                    throw new Error('ऑर्डर Firebase मध्ये सेव्ह होऊ शकली नाही.');
+                }
+            }
             if (appliedWalletDeduction > 0 && mobile) {
                 const cleanMob = String(mobile).replace(/\D/g, '').slice(-10);
                 database.ref('customers/' + cleanMob + '/walletBalance').transaction(b => Math.max(0, (b || 0) - appliedWalletDeduction));
