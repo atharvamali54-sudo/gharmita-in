@@ -130,6 +130,10 @@ function ensurePwaModalHtml() {
     modal.id = 'gharmitraPwaModal';
     modal.className = 'fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-[99999] hidden items-end sm:items-center justify-center p-3 sm:p-4 transition-all duration-300';
     
+    const iconSrc = (window.location && window.location.pathname && window.location.pathname.includes('/gharkam/'))
+        ? 'icons/icon-192x192.png'
+        : 'gharkam/icons/icon-192x192.png';
+
     modal.innerHTML = `
         <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-slate-100 text-center space-y-4 animate-in relative overflow-hidden">
             <button onclick="dismissPwaModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center text-sm transition cursor-pointer">
@@ -138,7 +142,7 @@ function ensurePwaModalHtml() {
 
             <!-- App Logo Preview -->
             <div class="relative mx-auto w-20 h-20 rounded-2xl shadow-lg border-2 border-blue-600/20 overflow-hidden bg-white p-1 flex items-center justify-center">
-                <img src="icons/icon-192x192.png" alt="SpeedyHome App" class="w-full h-full object-contain rounded-xl">
+                <img src="${iconSrc}" alt="SpeedyHome App" class="w-full h-full object-contain rounded-xl">
                 <span class="absolute -bottom-1 -right-1 bg-emerald-500 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full shadow">
                     ✓ PWA
                 </span>
@@ -172,7 +176,10 @@ function ensurePwaModalHtml() {
 
             <!-- Action buttons -->
             <div class="space-y-2 pt-1">
-                <a href="https://github.com/atharvamali54-sudo/gharmita-in/releases/download/v1.0.0-apk/SpeedyHome-Secure.apk" download="SpeedyHome-Secure.apk" target="_blank" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-extrabold py-3 px-4 rounded-xl shadow-lg transition text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer">
+                <button type="button" onclick="triggerPwaInstall()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3 px-4 rounded-xl shadow-md transition text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-mobile-screen-button text-base"></i> <span>Install App on Home Screen</span>
+                </button>
+                <a href="https://github.com/atharvamali54-sudo/gharmita-in/releases/latest/download/SpeedyHome-Secure.apk" download="SpeedyHome-Secure.apk" target="_blank" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-extrabold py-3 px-4 rounded-xl shadow-lg transition text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer">
                     <i class="fa-brands fa-android text-emerald-400 text-base"></i> <span>Download Android APK</span>
                 </a>
                 <button onclick="dismissPwaModal()" class="w-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold py-2 px-4 rounded-xl transition text-xs cursor-pointer">
@@ -186,7 +193,6 @@ function ensurePwaModalHtml() {
 }
 
 function showPwaInstallModal() {
-    if (isAppAlreadyInstalled()) return;
     ensurePwaModalHtml();
     const modal = document.getElementById('gharmitraPwaModal');
     if (modal) {
@@ -295,39 +301,18 @@ function getSpeedyHomeShareUrl() {
     }
 }
 const getGharBandhuShareUrl = getSpeedyHomeShareUrl;
-function _dummyUnused()
-    try {
-        let loc = window.location;
-        if (loc.protocol === 'file:') return DEFAULT_FALLBACK_URL;
-        let origin = loc.origin;
-        let path = loc.pathname;
-        if (path.includes('/gharkam/')) {
-            return origin + path.substring(0, path.indexOf('/gharkam/') + 9) + 'index.html';
-        }
-        return origin + path;
-    } catch (e) {
-        return DEFAULT_FALLBACK_URL;
-    }
-}
 
 function getSpeedyHomeShareMessage() {
     const appUrl = getSpeedyHomeShareUrl();
-    return 🏠 *SpeedyHome - Pune City's Trusted Home & Repair Services!*\n\n⚡ Book Cleaning, Plumbing, Electrician, Painting and Home Services in 1 minute!\n\n✅ Live order tracking\n✅ Verified professional local workers\n✅ Instant Web App - runs directly on your phone!\n\n📲 *Open link and save to your home screen now:*\n\;
-}
-const getGharBandhuShareMessage = getSpeedyHomeShareMessage;
-function _dummyUnused2()
-    const appUrl = getGharBandhuShareUrl();
     return `🏠 *SpeedyHome - Pune City's Trusted Home & Repair Services!*\n\n⚡ Book Cleaning, Plumbing, Electrician, Painting and Home Services in 1 minute!\n\n✅ Live order tracking\n✅ Verified professional local workers\n✅ Instant Web App - runs directly on your phone!\n\n📲 *Open link and save to your home screen now:*\n${appUrl}`;
 }
+const getGharBandhuShareMessage = getSpeedyHomeShareMessage;
 
 // Main share trigger - opens the comprehensive share modal
 function shareSpeedyHomeApp() {
     openShareModal();
 }
 const shareGharBandhuApp = shareSpeedyHomeApp;
-function _dummyUnused3()
-    openShareModal();
-}
 
 function ensureShareModalHtml() {
     if (document.getElementById('gharmitraShareModal')) return;

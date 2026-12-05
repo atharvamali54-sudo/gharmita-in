@@ -2212,6 +2212,26 @@ window.recalculateBookingCheckoutBill = recalculateBookingCheckoutBill;
                 return;
             }
 
+            // Enforce minimum ₹180 wallet balance before booking appointment
+            let latestWalletBal = Number(customerWalletBalance || 0);
+            if (typeof database !== 'undefined' && mobile) {
+                try {
+                    const balSnap = await database.ref(`customers/${mobile}/walletBalance`).once('value');
+                    if (balSnap.exists()) {
+                        latestWalletBal = Number(balSnap.val() || 0);
+                        customerWalletBalance = latestWalletBal;
+                        if (typeof updateCustomerWalletUI === 'function') updateCustomerWalletUI();
+                    }
+                } catch (walletFetchErr) {
+                    console.warn('Wallet balance pre-check fallback:', walletFetchErr);
+                }
+            }
+            if (latestWalletBal < 180) {
+                showCustomerWalletWarningBanner(latestWalletBal);
+                resetSubmitButtons(isEmergency);
+                return;
+            }
+
             if (isEmergency) {
                 const RAZORPAY_KEY = window.RAZORPAY_KEY_ID || 'rzp_live_TfQXrLjDz1z9nO';
                 const amountInPaise = 5000;
@@ -3125,7 +3145,7 @@ _Sent securely via SpeedyHome Family Safety Shield._`;
             try {
                 for (let i = 0; i < localStorage.length; i++) {
                     const key = localStorage.key(i);
-                    if (key && (key.startsWith('gharmitra_user_customer_') || key.startsWith('gharmitra_user_') || key === 'current_user_session')) {
+                    if (key && (key.startsWith('gharmitra_user_customer_') || key.startsWith('gharmitra_user_') || key === 'current_user_session' || key === 'speedy_user_session')) {
                         const parsed = JSON.parse(localStorage.getItem(key));
                         if (parsed && parsed.mobile) {
                             return String(parsed.mobile).replace(/\D/g, '').slice(-10);
@@ -3136,9 +3156,21 @@ _Sent securely via SpeedyHome Family Safety Shield._`;
             return '';
         }
 
+        function isCustomerAppModeActive() {
+            try {
+                return document.documentElement.classList.contains('is-app-env') ||
+                    document.body.classList.contains('is-mobile-app') ||
+                    sessionStorage.getItem('gharmitra_is_app') === 'true' ||
+                    new URLSearchParams(window.location.search).get('app') === 'true';
+            } catch (e) {
+                return false;
+            }
+        }
+        window.isCustomerAppModeActive = isCustomerAppModeActive;
+
         function openMyOrdersModal() {
             const ordersView = document.getElementById('apkOrdersView');
-            if (ordersView) {
+            if (ordersView && isCustomerAppModeActive()) {
                 customerNavTo('orders');
                 return;
             }
@@ -4574,7 +4606,7 @@ function renderCustomerWalletTransactions() {
 
 function openCustomerWalletModal() {
     const moneyView = document.getElementById('apkMoneyView');
-    if (moneyView) {
+    if (moneyView && isCustomerAppModeActive()) {
         customerNavTo('money');
         return;
     }
@@ -4595,6 +4627,167 @@ function closeCustomerWalletModal() {
     }
 }
 window.closeCustomerWalletModal = closeCustomerWalletModal;
+
+function showCustomerWalletWarningBanner(currentBal) {
+    const banner = document.getElementById('customerWalletMinWarningBanner');
+    const balSpan = document.getElementById('warningCurrentWalletBalance');
+    const shownBal = Number.isFinite(Number(currentBal)) ? Math.max(0, Number(currentBal)) : Number(customerWalletBalance || 0);
+    if (balSpan) {
+        balSpan.textContent = typeof toMarathiDigits === 'function' ? toMarathiDigits(shownBal) : String(shownBal);
+    }
+    if (banner) {
+        banner.classList.remove('hidden');
+        try {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        } catch (e) {}
+    }
+}
+window.showCustomerWalletWarningBanner = showCustomerWalletWarningBanner;
+
+function hideCustomerWalletWarningBanner() {
+    const banner = document.getElementById('customerWalletMinWarningBanner');
+    if (banner) {
+        banner.classList.add('hidden');
+    }
+}
+window.hideCustomerWalletWarningBanner = hideCustomerWalletWarningBanner;
+
+function setCustomerQuickRechargeAmount(amount, mode) {
+    const inputId = mode === 'apk' ? 'apkCustomerRechargeAmountInput' : 'customerRechargeAmountInput';
+    const inputEl = document.getElementById(inputId);
+    if (inputEl) {
+        inputEl.value = String(amount);
+    }
+}
+window.setCustomerQuickRechargeAmount = setCustomerQuickRechargeAmount;
+
+function submitCustomerWalletRecharge(mode) {
+    const isApk = mode === 'apk';
+    const inputEl = document.getElementById(isApk ? 'apkCustomerRechargeAmountInput' : 'customerRechargeAmountInput');
+    const btnEl = document.getElementById(isApk ? 'apkCustomerRechargeBtn' : 'customerRechargeBtn');
+    const amount = parseInt(inputEl ? inputEl.value : '', 10);
+
+    if (!amount || isNaN(amount) || amount < 1) {
+        alert('कृपया किमान ₹1 किंवा त्यापेक्षा जास्त रक्कम टाका!');
+        if (inputEl) inputEl.focus();
+        return;
+    }
+
+    const cleanMobile = (typeof getActiveCustomerMobileForWallet === 'function' ? getActiveCustomerMobileForWallet() : '') ||
+        (typeof getLoggedInCustomerMobile === 'function' ? getLoggedInCustomerMobile() : '');
+
+    if (!cleanMobile || cleanMobile.length !== 10) {
+        alert('कृपया आधी लॉगिन करा किंवा बुकिंग फॉर्ममध्ये अचूक १० अंकी मोबाईल नंबर टाका!');
+        return;
+    }
+
+    if (typeof Razorpay === 'undefined') {
+        alert('Razorpay पेमेंट सिस्टम लोड होत आहे, कृपया काही सेकंदांनी पुन्हा प्रयत्न करा.');
+        return;
+    }
+
+    const origBtnText = btnEl ? btnEl.textContent : 'पैसे जोडा (Pay)';
+    if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = 'प्रतीक्षा करा...';
+    }
+
+    const custNameEl = document.getElementById(isApk ? 'apkCustomerName' : 'customerName');
+    const custName = (custNameEl && custNameEl.value ? custNameEl.value.trim() : '') || 'SpeedyHome Customer';
+    const rzpKey = window.RAZORPAY_KEY_ID || 'rzp_live_TfQXrLjDz1z9nO';
+
+    const options = {
+        key: rzpKey,
+        amount: amount * 100,
+        currency: 'INR',
+        name: 'SpeedyHome Wallet',
+        description: `Customer Wallet Recharge - ₹${amount}`,
+        prefill: {
+            name: custName,
+            contact: cleanMobile
+        },
+        config: {
+            display: {
+                blocks: {
+                    upi: {
+                        name: 'UPI QR / App (Google Pay / PhonePe)',
+                        instruments: [{ method: 'upi' }]
+                    }
+                },
+                sequence: ['block.upi', 'block.card', 'block.netbanking'],
+                preferences: { show_default_blocks: true }
+            }
+        },
+        theme: { color: '#059669' },
+        handler: async function (response) {
+            try {
+                if (typeof database === 'undefined') {
+                    throw new Error('Firebase database not initialized');
+                }
+                const walletRef = database.ref(`customers/${cleanMobile}/walletBalance`);
+                const txnResult = await walletRef.transaction((current) => {
+                    return Number(current || 0) + amount;
+                });
+                const updatedBalance = txnResult && txnResult.snapshot ? Number(txnResult.snapshot.val() || 0) : (Number(customerWalletBalance || 0) + amount);
+
+                await database.ref(`customers/${cleanMobile}/walletTransactions`).push({
+                    type: 'credit',
+                    amount: amount,
+                    reason: `Wallet Recharge (${response.razorpay_payment_id || 'Razorpay'})`,
+                    paymentId: response.razorpay_payment_id || '',
+                    timestamp: Date.now()
+                });
+
+                customerWalletBalance = updatedBalance;
+                if (typeof loadCustomerWalletAndVip === 'function') loadCustomerWalletAndVip(cleanMobile);
+                if (typeof updateCustomerWalletUI === 'function') updateCustomerWalletUI();
+                if (typeof recalculateBookingCheckoutBill === 'function') recalculateBookingCheckoutBill();
+
+                if (updatedBalance >= 180) {
+                    hideCustomerWalletWarningBanner();
+                }
+                if (inputEl) inputEl.value = '';
+                alert(`✅ ₹${amount} तुमच्या वॉलेटमध्ये यशस्वीरित्या जमा झाले आहेत!\nनवीन बॅलन्स: ₹${updatedBalance}`);
+            } catch (err) {
+                console.error('Customer wallet recharge DB error:', err);
+                alert('❌ पेमेंट झाले पण वॉलेट अपडेट करताना त्रुटी आली: ' + (err.message || err));
+            } finally {
+                if (btnEl) {
+                    btnEl.disabled = false;
+                    btnEl.textContent = origBtnText;
+                }
+            }
+        },
+        modal: {
+            ondismiss: function () {
+                if (btnEl) {
+                    btnEl.disabled = false;
+                    btnEl.textContent = origBtnText;
+                }
+            }
+        }
+    };
+
+    try {
+        const rzp = new Razorpay(options);
+        rzp.on('payment.failed', function (resp) {
+            alert('❌ पेमेंट अयशस्वी झाले: ' + (resp && resp.error && resp.error.description ? resp.error.description : 'कृपया पुन्हा प्रयत्न करा.'));
+            if (btnEl) {
+                btnEl.disabled = false;
+                btnEl.textContent = origBtnText;
+            }
+        });
+        rzp.open();
+    } catch (openErr) {
+        console.error('Razorpay open error:', openErr);
+        alert('❌ Razorpay उघडताना त्रुटी आली.');
+        if (btnEl) {
+            btnEl.disabled = false;
+            btnEl.textContent = origBtnText;
+        }
+    }
+}
+window.submitCustomerWalletRecharge = submitCustomerWalletRecharge;
 
 function toggleWalletDeduction() {
     const webCheck = document.getElementById('useWalletBalanceCheckbox');
