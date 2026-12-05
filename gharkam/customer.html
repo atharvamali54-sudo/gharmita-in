@@ -167,6 +167,24 @@
             50% { opacity: 0.35; transform: scale(0.9); }
         }
     </style>
+    <style id="apkProAnimationsCss">
+        @keyframes speedyShimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+        .speedy-shimmer {
+            background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+            background-size: 200% 100%;
+            animation: speedyShimmer 1.35s infinite linear;
+        }
+        @keyframes apkFadeSlideUp {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        #apkHomeView:not(.hidden), #apkOrdersView:not(.hidden), #apkMoneyView:not(.hidden) {
+            animation: apkFadeSlideUp 0.22s ease-out;
+        }
+    </style>
 </head>
 <body class="bg-gradient-to-br from-blue-600 via-indigo-700 to-blue-900 min-h-screen p-2 sm:p-4 md:p-8 flex items-center justify-center font-sans">
 
@@ -1124,6 +1142,12 @@
 
                 <!-- Right Action Icons: AI Care Pill + White Wallet Pill + Circular Profile Avatar -->
                 <div class="flex items-center gap-1.5 shrink-0">
+                    <!-- Notification Bell -->
+                    <button type="button" id="apkNotificationBellBtn" onclick="openApkNotificationsModal()" class="relative w-8 h-8 rounded-full bg-[#0d5c34] hover:bg-emerald-800 border border-emerald-400/35 text-white flex items-center justify-center shadow-xs cursor-pointer active:scale-95 transition" title="Notifications">
+                        <i class="fa-regular fa-bell text-xs"></i>
+                        <span id="apkNotifUnreadBadge" class="hidden absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-rose-500 text-white text-[8px] font-black flex items-center justify-center border border-[#074223]">1</span>
+                    </button>
+
                     <!-- AI Care / Support Button -->
                     <button type="button" onclick="openAiCareSupportModal('customer')" class="ai-care-header-btn bg-[#0d5c34] hover:bg-emerald-800 active:scale-95 text-white font-bold text-xs py-1.5 px-2.5 rounded-full transition shadow-xs flex items-center gap-1.5 border border-emerald-400/35 cursor-pointer" title="AI Support">
                         <i class="fa-solid fa-headset text-amber-300 text-xs"></i>
@@ -1179,6 +1203,31 @@
                     <span id="apkStatusBadge" class="bg-amber-100 text-amber-800 text-[11px] font-bold px-3 py-1 rounded-full flex items-center gap-1">
                         ⏳ <span id="apkStatusBadgeText">Finding Worker</span>
                     </span>
+                </div>
+
+                <!-- 4-Step KarigorX Live Progress Tracker -->
+                <div id="apkLive4StepTracker" class="bg-slate-50/80 border border-slate-200/70 rounded-xl p-2.5">
+                    <div class="flex items-center justify-between text-[9px] font-bold text-slate-500">
+                        <div class="flex flex-col items-center gap-1 flex-1">
+                            <span id="apkStep1Dot" class="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[9px] shadow-2xs">✓</span>
+                            <span id="apkStep1Label" class="text-emerald-700 font-extrabold">Booked</span>
+                        </div>
+                        <div id="apkStepLine1" class="h-0.5 flex-1 bg-slate-200 -mt-3.5 rounded-full"></div>
+                        <div class="flex flex-col items-center gap-1 flex-1">
+                            <span id="apkStep2Dot" class="w-5 h-5 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[9px]">🛵</span>
+                            <span id="apkStep2Label">On the way</span>
+                        </div>
+                        <div id="apkStepLine2" class="h-0.5 flex-1 bg-slate-200 -mt-3.5 rounded-full"></div>
+                        <div class="flex flex-col items-center gap-1 flex-1">
+                            <span id="apkStep3Dot" class="w-5 h-5 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[9px]">🛠️</span>
+                            <span id="apkStep3Label">Working</span>
+                        </div>
+                        <div id="apkStepLine3" class="h-0.5 flex-1 bg-slate-200 -mt-3.5 rounded-full"></div>
+                        <div class="flex flex-col items-center gap-1 flex-1">
+                            <span id="apkStep4Dot" class="w-5 h-5 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[9px]">★</span>
+                            <span id="apkStep4Label">Done</span>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-2.5 rounded-xl border border-slate-100">
@@ -1416,6 +1465,39 @@
                         </div>
                     </div>
                     <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 shrink-0"></i>
+                </button>
+            </div>
+
+            <!-- Smart Search Bar -->
+            <div class="relative">
+                <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <input type="text" id="apkServiceSearchInput" oninput="filterApkBySearch(this.value)" placeholder="Search Plumber, AC Repair, Electrician, Cleaning..." class="w-full bg-white border border-slate-200/90 rounded-2xl py-2.5 pl-9 pr-9 text-xs font-semibold text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-500 shadow-2xs transition">
+                <button type="button" id="apkServiceSearchClearBtn" onclick="clearApkServiceSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-slate-100 text-slate-500 text-[10px] font-bold flex items-center justify-center cursor-pointer">✕</button>
+            </div>
+
+            <!-- 1-Tap Book Again Card (Shown automatically if customer has a past order) -->
+            <div id="apkBookAgainCard" class="hidden bg-white border border-emerald-200 rounded-2xl p-3 shadow-2xs flex items-center justify-between gap-2.5">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-700 flex items-center justify-center shrink-0 text-sm">🔄</div>
+                    <div class="min-w-0">
+                        <span class="text-[9px] font-black uppercase tracking-wider text-emerald-700 block">मागील बुकिंग पुन्हा करा</span>
+                        <strong id="apkBookAgainServiceName" class="text-xs font-black text-slate-900 truncate block">-</strong>
+                    </div>
+                </div>
+                <button type="button" id="apkBookAgainBtn" onclick="rebookLatestApkOrder()" class="shrink-0 bg-[#094d2e] hover:bg-emerald-700 text-white font-black text-[10px] px-3 py-1.5 rounded-full shadow-xs cursor-pointer active:scale-95 transition">
+                    Book Again
+                </button>
+            </div>
+
+            <!-- Promo Offer Banner -->
+            <div id="apkPromoOfferBanner" class="bg-gradient-to-r from-indigo-600 via-violet-600 to-purple-600 text-white rounded-2xl p-3 shadow-sm flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                    <span class="inline-block bg-amber-300 text-slate-950 font-black text-[8.5px] px-2 py-0.5 rounded-full uppercase tracking-wider mb-0.5">🎁 SPECIAL OFFER</span>
+                    <p class="text-xs font-black leading-tight truncate">पहिल्या बुकिंगवर ₹५० सूट!</p>
+                    <p class="text-[10px] text-indigo-100 font-medium">कोड: <strong class="text-white font-mono">PUNE50</strong> वापरा</p>
+                </div>
+                <button type="button" onclick="applyApkPromoAndBook('PUNE50')" class="shrink-0 bg-white text-indigo-700 hover:bg-indigo-50 font-black text-[10px] px-3 py-1.5 rounded-full shadow-xs cursor-pointer active:scale-95 transition">
+                    Apply &amp; Book
                 </button>
             </div>
 
@@ -1900,8 +1982,21 @@
                 </div>
 
                 <div id="apkProfessionalsList" class="space-y-2.5">
-                    <div class="bg-white rounded-2xl p-3.5 border border-slate-200/80 shadow-xs text-center text-xs text-slate-500 font-medium">
-                        <i class="fa-solid fa-spinner fa-spin text-emerald-600 mr-1.5"></i> उपलब्ध कारागीर शोधत आहोत...
+                    <div class="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-xs flex items-center gap-3">
+                        <div class="w-16 h-16 rounded-2xl speedy-shimmer shrink-0"></div>
+                        <div class="flex-1 space-y-2">
+                            <div class="h-3.5 w-32 rounded-full speedy-shimmer"></div>
+                            <div class="h-2.5 w-24 rounded-full speedy-shimmer"></div>
+                            <div class="h-2.5 w-40 rounded-full speedy-shimmer"></div>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-xs flex items-center gap-3">
+                        <div class="w-16 h-16 rounded-2xl speedy-shimmer shrink-0"></div>
+                        <div class="flex-1 space-y-2">
+                            <div class="h-3.5 w-28 rounded-full speedy-shimmer"></div>
+                            <div class="h-2.5 w-20 rounded-full speedy-shimmer"></div>
+                            <div class="h-2.5 w-36 rounded-full speedy-shimmer"></div>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -2234,6 +2329,67 @@
                         <span>Hire Now • आत्ता बुक करा</span>
                         <i class="fa-solid fa-arrow-right text-xs"></i>
                     </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Service Detail Preview Sheet (#apkServiceDetailSheet) -->
+        <div id="apkServiceDetailSheet" class="fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-50 hidden flex-col justify-end transition-all">
+            <div class="bg-white rounded-t-3xl max-w-md w-full mx-auto max-h-[88vh] flex flex-col shadow-2xl overflow-hidden animate-slide-up">
+                <div class="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
+                    <div class="flex items-center gap-2.5">
+                        <span id="apkDetailServiceIcon" class="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center text-base font-black">🛠️</span>
+                        <div>
+                            <h3 id="apkDetailServiceTitle" class="text-sm font-black text-slate-900">Service Name</h3>
+                            <div class="flex items-center gap-2 text-[10px] font-bold">
+                                <span class="text-amber-600">★ 4.9 Verified</span>
+                                <span class="text-slate-300">•</span>
+                                <span id="apkDetailServiceRate" class="text-emerald-700">₹1/min</span>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" onclick="closeApkServiceDetailSheet()" class="w-8 h-8 rounded-full bg-slate-200/80 hover:bg-slate-300 text-slate-600 flex items-center justify-center text-xs font-bold cursor-pointer">✕</button>
+                </div>
+                <div class="p-4 space-y-3.5 overflow-y-auto">
+                    <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3 space-y-1.5">
+                        <h4 class="text-xs font-black text-emerald-900 flex items-center gap-1.5"><i class="fa-solid fa-circle-check text-emerald-600"></i> या सेवेत काय समाविष्ट आहे (Included)</h4>
+                        <ul id="apkDetailIncludedList" class="text-[11px] text-slate-700 space-y-1 list-disc pl-4 font-medium">
+                            <li>Aadhaar व Police व्हेरिफाईड कारागीर</li>
+                            <li>लाईव्ह डिजिटल टायमरनुसार अचूक बिलिंग</li>
+                            <li>७ दिवसांची मोफत सर्व्हिस गॅरंटी</li>
+                        </ul>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-center">
+                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+                            <span class="text-[10px] text-slate-400 block font-semibold">आगमन वेळ</span>
+                            <strong class="text-xs font-black text-slate-900">⚡ ५ ते १० मिनिटे</strong>
+                        </div>
+                        <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+                            <span class="text-[10px] text-slate-400 block font-semibold">किमान बेस चार्ज</span>
+                            <strong class="text-xs font-black text-emerald-700">₹६० (२० मि.)</strong>
+                        </div>
+                    </div>
+                    <button type="button" onclick="proceedFromServiceDetailToBooking()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#094d2e] to-emerald-600 hover:brightness-110 text-white font-black text-sm shadow-lg shadow-emerald-600/25 transition active:scale-[0.99] cursor-pointer flex items-center justify-center gap-2">
+                        <span>Continue to Book • बुकिंग करा</span>
+                        <i class="fa-solid fa-arrow-right text-xs"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- In-App Notifications Modal (#apkNotificationsModal) -->
+        <div id="apkNotificationsModal" class="fixed inset-0 bg-slate-900/65 backdrop-blur-xs z-50 hidden flex-col justify-end transition-all">
+            <div class="bg-white rounded-t-3xl max-w-md w-full mx-auto max-h-[82vh] flex flex-col shadow-2xl overflow-hidden animate-slide-up">
+                <div class="px-4 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+                    <h3 class="text-sm font-black text-slate-900 flex items-center gap-2">
+                        <i class="fa-solid fa-bell text-emerald-700"></i> सूचना (Notifications)
+                    </h3>
+                    <button type="button" onclick="closeApkNotificationsModal()" class="w-8 h-8 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-xs font-bold cursor-pointer">✕</button>
+                </div>
+                <div id="apkNotificationsList" class="p-4 space-y-2.5 overflow-y-auto text-xs">
+                    <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-900 font-medium">
+                        🎉 SpeedyHome मध्ये स्वागत आहे! पहिल्या बुकिंगवर <strong>PUNE50</strong> कोड वापरा.
+                    </div>
                 </div>
             </div>
         </div>

@@ -2942,6 +2942,9 @@ _Sent securely via SpeedyHome Family Safety Shield._`;
                             ? "काम पॉज आहे (सामान)"
                             : (data.status || "Pending");
                     }
+                    if (typeof updateApk4StepTracker === 'function') {
+                        updateApk4StepTracker(data.status, data.isWorkPaused);
+                    }
 
                     let activeCompletionOtp = data.completionOtp ? String(data.completionOtp).trim() : '';
                     if (!activeCompletionOtp && data.status !== 'Completed' && data.status !== 'Cancelled' && data.status !== 'Payment Dispute') {
@@ -3492,6 +3495,9 @@ _Sent securely via SpeedyHome Family Safety Shield._`;
 
         function renderCustomerOrdersList(orders, searchedMobile) {
             window._customerOrdersCache = orders || {};
+            if (typeof populateApkBookAgainCard === 'function') {
+                populateApkBookAgainCard(window._customerOrdersCache);
+            }
             const container = document.getElementById('ordersListContainer');
             const desktopContainer = document.getElementById('desktopOrdersListContainer');
             if (!container && !desktopContainer) return;
@@ -3855,7 +3861,11 @@ _Sent securely via SpeedyHome Family Safety Shield._`;
             if (titleEl) {
                 titleEl.innerText = `Book ${serviceName}`;
             }
-            openQuickBookingSheet();
+            if (typeof openApkServiceDetailSheet === 'function') {
+                openApkServiceDetailSheet(serviceName, defaultBudget);
+            } else {
+                openQuickBookingSheet();
+            }
         }
 
         function openQuickBookingSheet(mode) {
@@ -5927,6 +5937,10 @@ function renderApkProfessionalsList() {
     const activeCat = (window._apkActiveProCategory || 'all').toLowerCase();
     const filtered = all.filter(w => {
         if (window._apkAvailableOnlyFilter && w.statusKey !== 'available') return false;
+        const q = (window._apkSearchQuery || '').trim().toLowerCase();
+        if (q && !String(w.name || '').toLowerCase().includes(q) && !String(w.service || '').toLowerCase().includes(q) && !String(w.area || '').toLowerCase().includes(q)) {
+            return false;
+        }
         if (activeCat !== 'all' && w.categoryKey !== activeCat && !String(w.service || '').toLowerCase().includes(activeCat)) {
             return false;
         }
@@ -6304,3 +6318,258 @@ if (window.firebase && firebase.auth) {
         });
     } catch (e) {}
 }
+
+
+// ==========================================
+// PRO APK APP FEATURES: SEARCH, SERVICE DETAIL, BOOK AGAIN, PROMO, NOTIFS, 4-STEP TRACKER
+// ==========================================
+window._apkSearchQuery = '';
+window._apkNotificationsHistory = [];
+window._apkLatestOrderForRebook = null;
+
+function filterApkBySearch(query) {
+    window._apkSearchQuery = String(query || '').trim().toLowerCase();
+    const clearBtn = document.getElementById('apkServiceSearchClearBtn');
+    if (clearBtn) {
+        if (window._apkSearchQuery) {
+            clearBtn.classList.remove('hidden');
+            clearBtn.classList.add('flex');
+        } else {
+            clearBtn.classList.add('hidden');
+            clearBtn.classList.remove('flex');
+        }
+    }
+    const cards = document.querySelectorAll('.apk-catalog-card');
+    cards.forEach(card => {
+        const text = (card.innerText || '').toLowerCase();
+        const cat = (card.getAttribute('data-category') || '').toLowerCase();
+        if (!window._apkSearchQuery || text.includes(window._apkSearchQuery) || cat.includes(window._apkSearchQuery)) {
+            card.style.display = 'flex';
+        } else {
+            card.style.display = 'none';
+        }
+    });
+    if (typeof renderApkProfessionalsList === 'function') {
+        renderApkProfessionalsList();
+    }
+}
+window.filterApkBySearch = filterApkBySearch;
+
+function clearApkServiceSearch() {
+    const inp = document.getElementById('apkServiceSearchInput');
+    if (inp) inp.value = '';
+    filterApkBySearch('');
+}
+window.clearApkServiceSearch = clearApkServiceSearch;
+
+function openApkServiceDetailSheet(serviceName, defaultBudget) {
+    const sheet = document.getElementById('apkServiceDetailSheet');
+    if (!sheet) {
+        if (typeof openQuickBookingSheet === 'function') openQuickBookingSheet('instant');
+        return;
+    }
+    const titleEl = document.getElementById('apkDetailServiceTitle');
+    const rateEl = document.getElementById('apkDetailServiceRate');
+    const iconEl = document.getElementById('apkDetailServiceIcon');
+    const listEl = document.getElementById('apkDetailIncludedList');
+
+    if (titleEl) titleEl.innerText = serviceName || 'Home Service';
+    if (rateEl) rateEl.innerText = defaultBudget || '₹1/min';
+
+    const s = String(serviceName || '').toLowerCase();
+    let icon = '🛠️';
+    let items = [
+        'Aadhaar व Police व्हेरिफाईड अनुभवी कारागीर',
+        'लाईव्ह डिजिटल टायमरनुसार मिनिटाप्रमाणे अचूक बिलिंग',
+        '७ दिवसांची मोफत सर्व्हिस गॅरंटी'
+    ];
+    if (s.includes('plumb')) {
+        icon = '🚰';
+        items = ['टॅप, पाईप लीकेज, सिंक व फ्लश रिपेअर', 'आधुनिक टूल्ससह स्वच्छ काम', '७ दिवसांची मोफत सर्व्हिस गॅरंटी'];
+    } else if (s.includes('electr')) {
+        icon = '💡';
+        items = ['स्विच, फॅन, MCB, वायरिंग व लाइट फिटिंग', 'सुरक्षित तपासणी व अचूक फॉल्ट शोध', '७ दिवसांची मोफत सर्व्हिस गॅरंटी'];
+    } else if (s.includes('ac')) {
+        icon = '❄️';
+        items = ['AC जेट सर्व्हिसिंग, फिल्टर क्लिनिंग व कूलिंग चेक', 'गॅस प्रेशर व लीक टेस्टिंग', '७ दिवसांची मोफत सर्व्हिस गॅरंटी'];
+    } else if (s.includes('clean') || s.includes('bath')) {
+        icon = '🧹';
+        items = ['डीप स्क्रबिंग, सॅनिटायझेशन व डाग काढणे', 'प्रोफेशनल क्लिनिंग साहित्य', '७ दिवसांची मोफत सर्व्हिस गॅरंटी'];
+    } else if (s.includes('paint')) {
+        icon = '🎨';
+        items = ['वॉल पुट्टी, टच-अप व प्रोफेशनल पेंटिंग', 'फर्निचर कव्हरिंग व स्वच्छ फिनिशिंग', '७ दिवसांची मोफत सर्व्हिस गॅरंटी'];
+    }
+    if (iconEl) iconEl.innerText = icon;
+    if (listEl) {
+        listEl.innerHTML = items.map(i => `<li>${escapeHtml(i)}</li>`).join('');
+    }
+
+    sheet.classList.remove('hidden');
+    sheet.classList.add('flex');
+}
+window.openApkServiceDetailSheet = openApkServiceDetailSheet;
+
+function closeApkServiceDetailSheet() {
+    const sheet = document.getElementById('apkServiceDetailSheet');
+    if (sheet) {
+        sheet.classList.add('hidden');
+        sheet.classList.remove('flex');
+    }
+}
+window.closeApkServiceDetailSheet = closeApkServiceDetailSheet;
+
+function proceedFromServiceDetailToBooking() {
+    closeApkServiceDetailSheet();
+    if (typeof openQuickBookingSheet === 'function') {
+        openQuickBookingSheet('instant');
+    }
+}
+window.proceedFromServiceDetailToBooking = proceedFromServiceDetailToBooking;
+
+function applyApkPromoAndBook(code) {
+    window._appliedCustomerPromoCode = code || 'PUNE50';
+    const promoInput = document.getElementById('customerPromoCodeInput');
+    if (promoInput) promoInput.value = window._appliedCustomerPromoCode;
+    if (typeof openQuickBookingSheet === 'function') {
+        openQuickBookingSheet('instant');
+    }
+    if (typeof window.showSpeedyToast === 'function') {
+        window.showSpeedyToast(`🎉 प्रोमो कोड ${window._appliedCustomerPromoCode} लागू केला!`, 'success');
+    }
+}
+window.applyApkPromoAndBook = applyApkPromoAndBook;
+
+function populateApkBookAgainCard(ordersObj) {
+    const card = document.getElementById('apkBookAgainCard');
+    const nameEl = document.getElementById('apkBookAgainServiceName');
+    if (!card || !nameEl || !ordersObj) return;
+    const entries = Object.entries(ordersObj);
+    if (entries.length === 0) {
+        card.classList.add('hidden');
+        return;
+    }
+    entries.sort((a, b) => Number((b[1] && b[1].timestamp) || 0) - Number((a[1] && a[1].timestamp) || 0));
+    const [oid, ord] = entries[0];
+    if (!ord || !ord.service) return;
+    window._apkLatestOrderForRebook = { oid, ord };
+    nameEl.innerText = `${ord.service} • ${ord.area || 'Pune'}`;
+    card.classList.remove('hidden');
+    card.classList.add('flex');
+}
+window.populateApkBookAgainCard = populateApkBookAgainCard;
+
+function rebookLatestApkOrder() {
+    const item = window._apkLatestOrderForRebook;
+    if (!item || !item.ord) return;
+    const serviceSel = document.getElementById('apkServiceSelect');
+    if (serviceSel && item.ord.service) {
+        const opts = Array.from(serviceSel.options);
+        const match = opts.find(o => item.ord.service.toLowerCase().includes(o.value.toLowerCase()));
+        if (match) serviceSel.value = match.value;
+    }
+    if (typeof openQuickBookingSheet === 'function') {
+        openQuickBookingSheet('instant');
+    }
+    if (typeof window.showSpeedyToast === 'function') {
+        window.showSpeedyToast(`🔄 ${item.ord.service} पुन्हा बुक करण्यासाठी तयार!`, 'info');
+    }
+}
+window.rebookLatestApkOrder = rebookLatestApkOrder;
+
+function addApkInAppNotification(title, body) {
+    window._apkNotificationsHistory.unshift({
+        title,
+        body,
+        time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    });
+    if (window._apkNotificationsHistory.length > 20) {
+        window._apkNotificationsHistory.pop();
+    }
+    const badge = document.getElementById('apkNotifUnreadBadge');
+    if (badge) {
+        badge.innerText = String(Math.min(9, window._apkNotificationsHistory.length));
+        badge.classList.remove('hidden');
+        badge.classList.add('flex');
+    }
+    const list = document.getElementById('apkNotificationsList');
+    if (list) {
+        list.innerHTML = window._apkNotificationsHistory.map(n => `
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 space-y-0.5">
+                <div class="flex items-center justify-between">
+                    <strong class="text-xs font-black text-slate-900">${escapeHtml(n.title)}</strong>
+                    <span class="text-[10px] text-slate-400 font-medium">${escapeHtml(n.time)}</span>
+                </div>
+                <p class="text-[11px] text-slate-600">${escapeHtml(n.body)}</p>
+            </div>
+        `).join('');
+    }
+}
+window.addApkInAppNotification = addApkInAppNotification;
+
+function openApkNotificationsModal() {
+    const modal = document.getElementById('apkNotificationsModal');
+    const badge = document.getElementById('apkNotifUnreadBadge');
+    if (badge) {
+        badge.classList.add('hidden');
+        badge.classList.remove('flex');
+    }
+    if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+}
+window.openApkNotificationsModal = openApkNotificationsModal;
+
+function closeApkNotificationsModal() {
+    const modal = document.getElementById('apkNotificationsModal');
+    if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+}
+window.closeApkNotificationsModal = closeApkNotificationsModal;
+
+function updateApk4StepTracker(status, isPaused) {
+    const s = String(status || 'Pending');
+    let step = 1;
+    if (s === 'Accepted' || s === 'On The Way') step = 2;
+    else if (s === 'In Progress') step = 3;
+    else if (s === 'Completed') step = 4;
+
+    if (window._lastApkNotifStatus !== s + '_' + Boolean(isPaused)) {
+        window._lastApkNotifStatus = s + '_' + Boolean(isPaused);
+        const msgMap = {
+            'Accepted': 'कारागिराने तुमची ऑर्डर स्वीकारली आहे!',
+            'On The Way': 'कारागीर तुमच्या घराकडे निघाला आहे.',
+            'In Progress': isPaused ? 'काम तात्पुरते पॉज केले आहे.' : 'काम सुरू झाले आहे (Live Timer चालू).',
+            'Completed': 'काम पूर्ण झाले आहे! कृपया बिल व पावती तपासा.'
+        };
+        if (msgMap[s]) {
+            addApkInAppNotification(`ऑर्डर अपडेट: ${s}`, msgMap[s]);
+        }
+    }
+
+    for (let i = 1; i <= 4; i++) {
+        const dot = document.getElementById(`apkStep${i}Dot`);
+        const lbl = document.getElementById(`apkStep${i}Label`);
+        if (dot) {
+            if (i <= step) {
+                dot.className = 'w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[9px] shadow-2xs';
+            } else {
+                dot.className = 'w-5 h-5 rounded-full bg-slate-200 text-slate-500 flex items-center justify-center text-[9px]';
+            }
+        }
+        if (lbl) {
+            lbl.className = i <= step ? 'text-emerald-700 font-extrabold' : 'text-slate-500';
+        }
+    }
+    for (let l = 1; l <= 3; l++) {
+        const line = document.getElementById(`apkStepLine${l}`);
+        if (line) {
+            line.className = l < step
+                ? 'h-0.5 flex-1 bg-emerald-500 -mt-3.5 rounded-full'
+                : 'h-0.5 flex-1 bg-slate-200 -mt-3.5 rounded-full';
+        }
+    }
+}
+window.updateApk4StepTracker = updateApk4StepTracker;
