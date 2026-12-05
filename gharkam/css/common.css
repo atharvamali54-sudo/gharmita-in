@@ -443,7 +443,7 @@ header.liquid-header > div:last-child button {
     left: 0;
     right: 0;
     width: 100%;
-    z-index: 9999;
+    z-index: 40;
     background: rgba(255, 255, 255, 0.98);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
