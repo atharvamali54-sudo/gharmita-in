@@ -4837,6 +4837,11 @@
     "WORK DURATION (LIVE 3D TIMER)",
     "कामाची वेळ (LIVE 3D TIMER)",
     "काम का समय (LIVE 3D TIMER)"
+  ],
+  "काम पूर्ण OTP:": [
+    "Completion OTP:",
+    "काम पूर्ण OTP:",
+    "कार्य पूर्ण OTP:"
   ]
 };
     const AREAS = {

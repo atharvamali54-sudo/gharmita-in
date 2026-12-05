@@ -2787,9 +2787,20 @@ _Sent securely via SpeedyHome Family Safety Shield._`;
                             : (data.status || "Pending");
                     }
 
-                    if (apkOtpCard && apkOtpCode && data.completionOtp && data.status !== 'Completed' && data.status !== 'Cancelled') {
+                    let activeCompletionOtp = data.completionOtp ? String(data.completionOtp).trim() : '';
+                    if (!activeCompletionOtp && data.status !== 'Completed' && data.status !== 'Cancelled' && data.status !== 'Payment Dispute') {
+                        if (!window['_ensuredCompOtp_' + orderId]) {
+                            window['_ensuredCompOtp_' + orderId] = String(Math.floor(1000 + Math.random() * 9000));
+                            database.ref("orders/" + orderId).update({
+                                completionOtp: window['_ensuredCompOtp_' + orderId],
+                                completionOtpHash: null
+                            }).catch(() => {});
+                        }
+                        activeCompletionOtp = window['_ensuredCompOtp_' + orderId];
+                    }
+                    if (apkOtpCard && apkOtpCode && activeCompletionOtp && data.status !== 'Completed' && data.status !== 'Cancelled' && data.status !== 'Payment Dispute') {
                         apkOtpCard.classList.remove('hidden');
-                        apkOtpCode.innerText = data.completionOtp;
+                        apkOtpCode.innerText = activeCompletionOtp;
                     } else if (apkOtpCard) {
                         apkOtpCard.classList.add('hidden');
                     }
@@ -2930,9 +2941,10 @@ _Sent securely via SpeedyHome Family Safety Shield._`;
 
                 const otpCard = document.getElementById('customerCompletionOtpCard');
                 const otpDisplay = document.getElementById('customerOtpCodeDisplay');
-                if (data.completionOtp && data.status !== 'Completed' && data.status !== 'Cancelled') {
+                const shownCompletionOtp = data.completionOtp ? String(data.completionOtp).trim() : (window['_ensuredCompOtp_' + orderId] || '');
+                if (shownCompletionOtp && data.status !== 'Completed' && data.status !== 'Cancelled' && data.status !== 'Payment Dispute') {
                     if (otpCard) otpCard.classList.remove('hidden');
-                    if (otpDisplay) otpDisplay.innerText = data.completionOtp;
+                    if (otpDisplay) otpDisplay.innerText = shownCompletionOtp;
                 } else {
                     if (otpCard) otpCard.classList.add('hidden');
                 }
@@ -3423,6 +3435,12 @@ _Sent securely via SpeedyHome Family Safety Shield._`;
                                     <span><i class="fa-solid fa-stopwatch mr-1"></i> काम सुरू आहे (₹३/मि. मीटर चालू)</span>
                                     ${order.workStartedAt ? `<span class="font-mono text-[10px] bg-white px-2 py-0.5 rounded border border-emerald-200">${Math.max(1, Math.ceil((Date.now() - Number(order.workStartedAt)) / 60000))} मि. पासून</span>` : ''}
                                 </div>
+                                ${order.completionOtp ? `
+                                    <div class="bg-white border border-emerald-300 rounded-lg px-2.5 py-1.5 flex items-center justify-between">
+                                        <span class="text-[10px] font-bold text-emerald-900"><i class="fa-solid fa-key text-amber-500 mr-1"></i> काम पूर्ण OTP:</span>
+                                        <span class="font-mono font-black text-sm tracking-widest text-emerald-700">${escapeHtml(String(order.completionOtp))}</span>
+                                    </div>
+                                ` : ''}
                                 ${(Number(order.materialCost || 0) > 0 || (order.materialItems && String(order.materialItems).trim())) ? `
                                     <div class="text-[10px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1">
                                         🛍️ साहित्य: <strong>${escapeHtml(order.materialItems || 'साहित्य')}</strong> (₹${Number(order.materialCost || 0)})

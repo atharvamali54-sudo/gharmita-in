@@ -2569,14 +2569,25 @@ function openWorkCompletionOtpModal(orderId) {
         statusMsg.innerText = '';
     }
 
-    // Generate or read 4-digit OTP
+    // Generate or read 4-digit OTP (Always sync completionOtp & completionOtpHash to Firebase so customer sees it on screen)
     let otp = orderData.completionOtp;
     if (!otp) {
         otp = String(Math.floor(1000 + Math.random() * 9000));
+        orderData.completionOtp = otp;
+        database.ref("orders/" + orderId).update({
+            completionOtp: otp,
+            otpGeneratedAt: firebase.database.ServerValue.TIMESTAMP
+        });
         computeSha256(otp + "_" + orderId).then(otpHash => {
             database.ref("orders/" + orderId).update({
                 completionOtpHash: otpHash,
                 otpGeneratedAt: firebase.database.ServerValue.TIMESTAMP
+            });
+        });
+    } else if (!orderData.completionOtpHash) {
+        computeSha256(String(otp) + "_" + orderId).then(otpHash => {
+            database.ref("orders/" + orderId).update({
+                completionOtpHash: otpHash
             });
         });
     }
@@ -2679,9 +2690,14 @@ function resendCompletionOtp() {
     if (resendBtn) resendBtn.innerText = "पाठवत आहे...";
 
     const newOtp = String(Math.floor(1000 + Math.random() * 9000));
-    database.ref("orders/" + currentCompletingOrderId).update({
-        completionOtp: newOtp,
-        otpGeneratedAt: firebase.database.ServerValue.TIMESTAMP
+    computeSha256(newOtp + "_" + currentCompletingOrderId).then(otpHash => {
+        activeOrder.order.completionOtp = newOtp;
+        activeOrder.order.completionOtpHash = otpHash;
+        return database.ref("orders/" + currentCompletingOrderId).update({
+            completionOtp: newOtp,
+            completionOtpHash: otpHash,
+            otpGeneratedAt: firebase.database.ServerValue.TIMESTAMP
+        });
     }).then(() => {
         sendCompletionOtpEmail(activeOrder.order, newOtp);
         const statusMsg = document.getElementById('completionOtpStatusMsg');
@@ -4083,13 +4099,20 @@ function verifyAndStartJob(orderId, codeOrPin) {
         // Correct PIN / QR verified!
         closeWorkerQrScannerModal();
         const now = Date.now();
+        const ensuredCompletionOtp = orderData.completionOtp ? String(orderData.completionOtp) : String(Math.floor(1000 + Math.random() * 9000));
         const updatePayload = {
             status: "In Progress",
             workStartedAt: now,
             startOtpVerified: true,
             isWorkPaused: false,
-            totalPausedSeconds: 0
+            totalPausedSeconds: 0,
+            completionOtp: ensuredCompletionOtp
         };
+        if (!orderData.completionOtpHash) {
+            computeSha256(ensuredCompletionOtp + "_" + orderId).then(h => {
+                database.ref("orders/" + orderId).update({ completionOtpHash: h });
+            }).catch(() => {});
+        }
 
         // Update in-memory order cache immediately so UI reacts instantly
         if (allOrdersData && allOrdersData[orderId]) {
