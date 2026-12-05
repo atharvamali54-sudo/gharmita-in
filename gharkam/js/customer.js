@@ -250,10 +250,12 @@ function populateSavedAddress() {
     if (apkProfName && profName) apkProfName.innerText = profName;
     if (apkProfMob && profMobile) apkProfMob.innerText = profMobile.startsWith('+91') ? profMobile : '+91 ' + profMobile;
     if (apkProfAddr && (savedAddr || savedArea)) apkProfAddr.innerText = savedAddr || (savedArea + ', Pune');
-    if (profName) {
-        const initial = profName.trim().charAt(0).toUpperCase();
-        if (apkProfLetter) apkProfLetter.innerText = initial;
-        if (apkHeadInit) apkHeadInit.innerText = initial;
+    const initialChar = profName ? profName.trim().charAt(0).toUpperCase() : 'U';
+    if (typeof renderCustomerHeaderAndProfileAvatar === 'function') {
+        renderCustomerHeaderAndProfileAvatar(initialChar);
+    } else {
+        if (apkProfLetter) apkProfLetter.innerText = initialChar;
+        if (apkHeadInit) apkHeadInit.innerText = initialChar;
     }
 
     setupApkFieldSync();
@@ -3953,7 +3955,12 @@ _Sent securely via SpeedyHome Family Safety Shield._`;
             if (nameEl) nameEl.innerText = name;
             if (mobileEl) mobileEl.innerText = mobile ? (mobile.startsWith('+91') ? mobile : '+91 ' + mobile) : '+91 7875160724';
             if (addrEl) addrEl.innerText = addr;
-            if (avatarLetter && name) avatarLetter.innerText = name.trim().charAt(0).toUpperCase();
+            const initCh = name ? name.trim().charAt(0).toUpperCase() : 'U';
+            if (typeof renderCustomerHeaderAndProfileAvatar === 'function') {
+                renderCustomerHeaderAndProfileAvatar(initCh);
+            } else if (avatarLetter && name) {
+                avatarLetter.innerText = initCh;
+            }
             if (walletBalEl) walletBalEl.innerText = (typeof customerWalletBalance !== 'undefined' ? customerWalletBalance : 0).toLocaleString('en-IN');
 
             window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -6105,4 +6112,195 @@ if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initApkProfessionalsRealtime);
 } else {
     initApkProfessionalsRealtime();
+}
+
+
+// ==========================================
+// CUSTOMER HEADER & PROFILE EMAIL PHOTO AVATAR
+// ==========================================
+function speedySimpleMd5(str) {
+    function rl(v, s) { return (v << s) | (v >>> (32 - s)); }
+    function au(x, y) {
+        const x4 = x & 0x40000000, y4 = y & 0x40000000;
+        const x8 = x & 0x80000000, y8 = y & 0x80000000;
+        const r = (x & 0x3FFFFFFF) + (y & 0x3FFFFFFF);
+        if (x4 & y4) return r ^ 0x80000000 ^ x8 ^ y8;
+        if (x4 | y4) return (r & 0x40000000) ? (r ^ 0xC0000000 ^ x8 ^ y8) : (r ^ 0x40000000 ^ x8 ^ y8);
+        return r ^ x8 ^ y8;
+    }
+    function f(x, y, z) { return (x & y) | ((~x) & z); }
+    function g(x, y, z) { return (x & z) | (y & (~z)); }
+    function h(x, y, z) { return x ^ y ^ z; }
+    function ii(x, y, z) { return y ^ (x | (~z)); }
+    function ff(a, b, c, d, x, s, ac) { a = au(a, au(au(f(b, c, d), x), ac)); return au(rl(a, s), b); }
+    function gg(a, b, c, d, x, s, ac) { a = au(a, au(au(g(b, c, d), x), ac)); return au(rl(a, s), b); }
+    function hh(a, b, c, d, x, s, ac) { a = au(a, au(au(h(b, c, d), x), ac)); return au(rl(a, s), b); }
+    function iii(a, b, c, d, x, s, ac) { a = au(a, au(au(ii(b, c, d), x), ac)); return au(rl(a, s), b); }
+    function cwa(s) {
+        const l = s.length;
+        const n = (((l + 8) - ((l + 8) % 64)) / 64 + 1) * 16;
+        const w = Array(n - 1).fill(0);
+        let bp = 0, bc = 0;
+        while (bc < l) {
+            const wc = (bc - (bc % 4)) / 4;
+            bp = (bc % 4) * 8;
+            w[wc] = w[wc] | (s.charCodeAt(bc) << bp);
+            bc++;
+        }
+        const wc = (bc - (bc % 4)) / 4;
+        bp = (bc % 4) * 8;
+        w[wc] = w[wc] | (0x80 << bp);
+        w[n - 2] = l << 3;
+        w[n - 1] = l >>> 29;
+        return w;
+    }
+    function wh(v) {
+        let out = '', t = '';
+        for (let c = 0; c <= 3; c++) {
+            t = '0' + ((v >>> (c * 8)) & 255).toString(16);
+            out += t.substr(t.length - 2, 2);
+        }
+        return out;
+    }
+    const x = cwa(unescape(encodeURIComponent(str)));
+    let a = 0x67452301, b = 0xEFCDAB89, c = 0x98BADCFE, d = 0x10325476;
+    const S11=7,S12=12,S13=17,S14=22,S21=5,S22=9,S23=14,S24=20,S31=4,S32=11,S33=16,S34=23,S41=6,S42=10,S43=15,S44=21;
+    for (let k = 0; k < x.length; k += 16) {
+        const AA=a, BB=b, CC=c, DD=d;
+        a=ff(a,b,c,d,x[k+0],S11,0xD76AA478);d=ff(d,a,b,c,x[k+1],S12,0xE8C7B756);c=ff(c,d,a,b,x[k+2],S13,0x242070DB);b=ff(b,c,d,a,x[k+3],S14,0xC1BDCEEE);
+        a=ff(a,b,c,d,x[k+4],S11,0xF57C0FAF);d=ff(d,a,b,c,x[k+5],S12,0x4787C62A);c=ff(c,d,a,b,x[k+6],S13,0xA8304613);b=ff(b,c,d,a,x[k+7],S14,0xFD469501);
+        a=ff(a,b,c,d,x[k+8],S11,0x698098D8);d=ff(d,a,b,c,x[k+9],S12,0x8B44F7AF);c=ff(c,d,a,b,x[k+10],S13,0xFFFF5BB1);b=ff(b,c,d,a,x[k+11],S14,0x895CD7BE);
+        a=ff(a,b,c,d,x[k+12],S11,0x6B901122);d=ff(d,a,b,c,x[k+13],S12,0xFD987193);c=ff(c,d,a,b,x[k+14],S13,0xA679438E);b=ff(b,c,d,a,x[k+15],S14,0x49B40821);
+        a=gg(a,b,c,d,x[k+1],S21,0xF61E2562);d=gg(d,a,b,c,x[k+6],S22,0xC040B340);c=gg(c,d,a,b,x[k+11],S23,0x265E5A51);b=gg(b,c,d,a,x[k+0],S24,0xE9B6C7AA);
+        a=gg(a,b,c,d,x[k+5],S21,0xD62F105D);d=gg(d,a,b,c,x[k+10],S22,0x02441453);c=gg(c,d,a,b,x[k+15],S23,0xD8A1E681);b=gg(b,c,d,a,x[k+4],S24,0xE7D3FBC8);
+        a=gg(a,b,c,d,x[k+9],S21,0x21E1CDE6);d=gg(d,a,b,c,x[k+14],S22,0xC33707D6);c=gg(c,d,a,b,x[k+3],S23,0xF4D50D87);b=gg(b,c,d,a,x[k+8],S24,0x455A14ED);
+        a=gg(a,b,c,d,x[k+13],S21,0xA9E3E905);d=gg(d,a,b,c,x[k+2],S22,0xFCEFA3F8);c=gg(c,d,a,b,x[k+7],S23,0x676F02D9);b=gg(b,c,d,a,x[k+12],S24,0x8D2A4C8A);
+        a=hh(a,b,c,d,x[k+5],S31,0xFFFA3942);d=hh(d,a,b,c,x[k+8],S32,0x8771F681);c=hh(c,d,a,b,x[k+11],S33,0x6D9D6122);b=hh(b,c,d,a,x[k+14],S34,0xFDE5380C);
+        a=hh(a,b,c,d,x[k+1],S31,0xA4BEEA44);d=hh(d,a,b,c,x[k+4],S32,0x4BDECFA9);c=hh(c,d,a,b,x[k+7],S33,0xF6BB4B60);b=hh(b,c,d,a,x[k+10],S34,0xBEBFBC70);
+        a=hh(a,b,c,d,x[k+13],S31,0x289B7EC6);d=hh(d,a,b,c,x[k+0],S32,0xEAA127FA);c=hh(c,d,a,b,x[k+3],S33,0xD4EF3085);b=hh(b,c,d,a,x[k+6],S34,0x04881D05);
+        a=hh(a,b,c,d,x[k+9],S31,0xD9D4D039);d=hh(d,a,b,c,x[k+12],S32,0xE6DB99E5);c=hh(c,d,a,b,x[k+15],S33,0x1FA27CF8);b=hh(b,c,d,a,x[k+2],S34,0xC4AC5665);
+        a=iii(a,b,c,d,x[k+0],S41,0xF4292244);d=iii(d,a,b,c,x[k+7],S42,0x432AFF97);c=iii(c,d,a,b,x[k+14],S43,0xAB9423A7);b=iii(b,c,d,a,x[k+5],S44,0xFC93A039);
+        a=iii(a,b,c,d,x[k+12],S41,0x655B59C3);d=iii(d,a,b,c,x[k+3],S42,0x8F0CCC92);c=iii(c,d,a,b,x[k+10],S43,0xFFEFF47D);b=iii(b,c,d,a,x[k+1],S44,0x85845DD1);
+        a=iii(a,b,c,d,x[k+8],S41,0x6FA87E4F);d=iii(d,a,b,c,x[k+15],S42,0xFE2CE6E0);c=iii(c,d,a,b,x[k+6],S43,0xA3014314);b=iii(b,c,d,a,x[k+13],S44,0x4E0811A1);
+        a=iii(a,b,c,d,x[k+4],S41,0xF7537E82);d=iii(d,a,b,c,x[k+11],S42,0xBD3AF235);c=iii(c,d,a,b,x[k+2],S43,0x2AD7D2BB);b=iii(b,c,d,a,x[k+9],S44,0xEB86D391);
+        a=au(a,AA);b=au(b,BB);c=au(c,CC);d=au(d,DD);
+    }
+    return (wh(a) + wh(b) + wh(c) + wh(d)).toLowerCase();
+}
+
+function applyAvatarPhotoOrInitial(el, photoUrl, fallbackInitial) {
+    if (!el) return;
+    if (photoUrl) {
+        const img = document.createElement('img');
+        img.src = photoUrl;
+        img.alt = 'Profile';
+        img.className = 'w-full h-full object-cover rounded-full';
+        img.onerror = function () {
+            el.textContent = fallbackInitial || 'U';
+        };
+        el.innerHTML = '';
+        el.appendChild(img);
+    } else {
+        el.textContent = fallbackInitial || 'U';
+    }
+}
+
+function renderCustomerHeaderAndProfileAvatar(fallbackInitial) {
+    const apkHeadInit = document.getElementById('apkHeaderAvatarInitial');
+    const apkProfLetter = document.getElementById('apkProfileAvatarLetter');
+    const prof = customerProfile || {};
+    const nameStr = prof.fullName || prof.name || '';
+    const initChar = fallbackInitial || (nameStr ? nameStr.trim().charAt(0).toUpperCase() : 'U');
+
+    const authUser = (window.firebase && firebase.auth) ? firebase.auth().currentUser : null;
+    const email = (prof.email || (authUser && authUser.email) || '').trim().toLowerCase();
+    let photoUrl = prof.photo || prof.photoUrl || prof.photoURL || (authUser && authUser.photoURL) || '';
+
+    if (!photoUrl && email) {
+        photoUrl = `https://www.gravatar.com/avatar/${speedySimpleMd5(email)}?s=160&d=404`;
+    }
+
+    applyAvatarPhotoOrInitial(apkHeadInit, photoUrl, initChar);
+    applyAvatarPhotoOrInitial(apkProfLetter, photoUrl, initChar);
+
+    // Check Firebase RTDB for uploaded customer photo if not already in local session
+    const mob = String(prof.mobile || '').replace(/\D/g, '').slice(-10);
+    if (!window._custPhotoFetchedFromDb && mob && typeof database !== 'undefined') {
+        window._custPhotoFetchedFromDb = true;
+        Promise.all([
+            database.ref('customers/' + mob + '/photoUrl').once('value').catch(() => null),
+            database.ref('workers/accounts/customers/' + mob + '/photoUrl').once('value').catch(() => null)
+        ]).then(([s1, s2]) => {
+            const dbPhoto = (s1 && s1.val()) || (s2 && s2.val()) || '';
+            if (dbPhoto) {
+                try {
+                    if (customerProfile) {
+                        customerProfile.photo = dbPhoto;
+                        customerProfile.photoUrl = dbPhoto;
+                        localStorage.setItem('current_user_session', JSON.stringify(customerProfile));
+                        localStorage.setItem('speedy_user_session', JSON.stringify(customerProfile));
+                    }
+                } catch (e) {}
+                applyAvatarPhotoOrInitial(apkHeadInit, dbPhoto, initChar);
+                applyAvatarPhotoOrInitial(apkProfLetter, dbPhoto, initChar);
+            }
+        });
+    }
+}
+window.renderCustomerHeaderAndProfileAvatar = renderCustomerHeaderAndProfileAvatar;
+
+function handleApkCustomerProfilePhotoUpload(event) {
+    const file = event && event.target && event.target.files && event.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function (e) {
+        const img = new Image();
+        img.onload = async function () {
+            const canvas = document.createElement('canvas');
+            const maxDim = 256;
+            const scale = Math.min(maxDim / img.width, maxDim / img.height, 1);
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+
+            try {
+                if (customerProfile) {
+                    customerProfile.photo = dataUrl;
+                    customerProfile.photoUrl = dataUrl;
+                    localStorage.setItem('current_user_session', JSON.stringify(customerProfile));
+                    localStorage.setItem('speedy_user_session', JSON.stringify(customerProfile));
+                }
+            } catch (err) {}
+
+            renderCustomerHeaderAndProfileAvatar();
+
+            const mob = String((customerProfile && customerProfile.mobile) || '').replace(/\D/g, '').slice(-10);
+            if (mob && typeof database !== 'undefined') {
+                try {
+                    await Promise.all([
+                        database.ref('customers/' + mob).update({ photoUrl: dataUrl, photo: dataUrl }),
+                        database.ref('workers/accounts/customers/' + mob).update({ photoUrl: dataUrl, photo: dataUrl })
+                    ]);
+                } catch (err) {}
+            }
+            if (typeof window.showSpeedyToast === 'function') {
+                window.showSpeedyToast('✅ प्रोफाइल फोटो अपडेट झाला!', 'success');
+            }
+        };
+        img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+}
+window.handleApkCustomerProfilePhotoUpload = handleApkCustomerProfilePhotoUpload;
+
+if (window.firebase && firebase.auth) {
+    try {
+        firebase.auth().onAuthStateChanged((user) => {
+            if (user && user.photoURL && typeof renderCustomerHeaderAndProfileAvatar === 'function') {
+                renderCustomerHeaderAndProfileAvatar();
+            }
+        });
+    } catch (e) {}
 }

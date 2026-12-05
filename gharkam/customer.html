@@ -1138,7 +1138,7 @@
 
                     <!-- Profile Avatar Pill (Circular) -->
                     <button type="button" onclick="openApkProfileView()" class="w-8 h-8 rounded-full bg-emerald-950 border-2 border-white/85 text-white font-black text-xs flex items-center justify-center shadow-xs cursor-pointer hover:scale-105 active:scale-95 transition overflow-hidden" title="Profile">
-                        <span id="apkHeaderAvatarInitial"><i class="fa-solid fa-user text-xs"></i></span>
+                        <span id="apkHeaderAvatarInitial" class="w-full h-full flex items-center justify-center"><i class="fa-solid fa-user text-xs"></i></span>
                     </button>
                 </div>
             </div>
@@ -2070,9 +2070,11 @@
             <!-- Profile Info Card -->
             <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-xs flex items-center justify-between">
                 <div class="flex items-center gap-3">
-                    <div class="w-12 h-12 rounded-full bg-[#0b5f3a] text-white font-black text-lg flex items-center justify-center shadow-xs">
-                        <span id="apkProfileAvatarLetter">A</span>
+                    <div onclick="document.getElementById('apkProfilePhotoUploadInput')?.click()" class="w-12 h-12 rounded-full bg-[#0b5f3a] text-white font-black text-lg flex items-center justify-center shadow-xs overflow-hidden relative cursor-pointer group" title="फोटो बदला">
+                        <span id="apkProfileAvatarLetter" class="w-full h-full flex items-center justify-center">A</span>
+                        <span class="absolute bottom-0 inset-x-0 bg-black/50 text-[8px] text-white text-center py-0.5 opacity-85"><i class="fa-solid fa-camera"></i></span>
                     </div>
+                    <input type="file" id="apkProfilePhotoUploadInput" accept="image/*" class="hidden" onchange="handleApkCustomerProfilePhotoUpload(event)">
                     <div>
                         <h3 id="apkProfileNameDisplay" class="font-black text-sm text-slate-900">User</h3>
                         <p id="apkProfileMobileDisplay" class="text-xs text-slate-500 font-medium">+91 0000000000</p>
