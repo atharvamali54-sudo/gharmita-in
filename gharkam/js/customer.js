@@ -2005,7 +2005,6 @@ populateBookingProfile();
         }
         window.payUnpaidDisputeBill = payUnpaidDisputeBill;
 
-        async 
 // ==========================================
 // CHECKOUT PAYMENT METHOD & DYNAMIC BILL BREAKDOWN
 // ==========================================
@@ -2703,9 +2702,9 @@ _Sent securely via SpeedyHome Family Safety Shield._`;
             }
             activeListener = orderId;
 
-            database.ref("orders/" + orderId).on("value", (snapshot) => {
-                const data = snapshot.val();
-                if(!data) return;
+            let _sdkSnapshotDelivered = false;
+            const handleSnapshotData = (data) => {
+                if (!data) return;
 
                 // Push Notification Alert for Customer on status changes
                 const prevStatus = lastTrackedCustomerOrderStatus[orderId];
@@ -3097,7 +3096,23 @@ _Sent securely via SpeedyHome Family Safety Shield._`;
                 if (typeof updateCustomerOrderDetailsSummary === 'function') {
                     updateCustomerOrderDetailsSummary(orderId, data);
                 }
+            };
+
+            database.ref("orders/" + orderId).on("value", (snapshot) => {
+                _sdkSnapshotDelivered = true;
+                handleSnapshotData(snapshot.val());
             });
+
+            // Fast REST hydration for cold page loads / ?track= links before WebSocket settles
+            try {
+                fetch(`https://gharkam-6c879-default-rtdb.firebaseio.com/orders/${encodeURIComponent(orderId)}.json`)
+                    .then((res) => (res && res.ok ? res.json() : null))
+                    .then((restData) => {
+                        if (!_sdkSnapshotDelivered && restData) {
+                            handleSnapshotData(restData);
+                        }
+                    }).catch(() => {});
+            } catch (e) {}
         }
 
         function cancelCurrentOrder() {
