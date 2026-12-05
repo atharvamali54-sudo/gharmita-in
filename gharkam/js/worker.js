@@ -2259,6 +2259,9 @@ function renderJobs() {
                 ? (window.SpeedyHomeCallMasking || window.GharBandhuCallMasking).maskDisplayNumber(rawCustPhone)
                 : (rawCustPhone ? '+91 ••••• ••' + String(rawCustPhone).slice(-3) : 'उपलब्ध नाही');
 
+            if (window.SpeedyHomeCallMasking && window.SpeedyHomeCallMasking.listenForIncomingCalls) {
+                window.SpeedyHomeCallMasking.listenForIncomingCalls(key, 'worker');
+            }
             const activeHasGps = !!(item.hasExactGps || (item.customerLat && item.customerLng));
             const activeNavDest = activeHasGps ? `${item.customerLat},${item.customerLng}` : encodeURIComponent(item.address);
             const activeGpsBadge = activeHasGps ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-full ml-1"><i class="fa-solid fa-crosshairs text-emerald-600"></i> अचूक GPS</span>` : '';
@@ -2290,9 +2293,9 @@ function renderJobs() {
                         <span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">सुरक्षित संपर्क</span>
                     </div>
                     <p class="text-xs text-slate-700"><strong>ग्राहक:</strong> ${item.customerName || 'Customer'} (<span class="font-bold text-blue-600">${maskedCustPhone}</span>)</p>
-                    <a href="${custTelHref}" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2.5 px-3 rounded-xl transition shadow-sm flex items-center justify-center gap-2 ${cleanCustDigits ? '' : 'opacity-50 pointer-events-none'}">
-                        <i class="fa-solid fa-phone"></i> ग्राहकाला थेट कॉल करा
-                    </a>
+                    <button type="button" onclick="window.SpeedyHomeCallMasking && window.SpeedyHomeCallMasking.startMaskedVoiceCall('${key}', 'worker', '${escapeHtml(item.customerName || 'Customer')}', '${cleanCustDigits}')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2.5 px-3 rounded-xl transition shadow-sm flex items-center justify-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-phone"></i> ग्राहकाला मास्क कॉल करा (WebRTC)
+                    </button>
                    </div>`
                 : `<p class="text-slate-500"><i class="fa-solid fa-lock mr-1"></i>कॉलिंग सुविधा On The Way केल्यानंतर सुरू होईल.</p>`}
             </div>

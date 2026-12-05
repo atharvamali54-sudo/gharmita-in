@@ -2969,9 +2969,17 @@ _Sent securely via SpeedyHome Family Safety Shield._`;
                         apkCommActions.classList.toggle('hidden', !canComm);
                         apkCommActions.classList.toggle('grid', canComm);
                     }
-                    if (apkCallBtn && data.workerMobile) {
-                        const cleanNum = String(data.workerMobile).replace(/[^\d+]/g, '');
-                        apkCallBtn.href = cleanNum.startsWith('+') ? `tel:${cleanNum}` : `tel:+91${cleanNum.slice(-10)}`;
+                    if (apkCallBtn) {
+                        apkCallBtn.href = '#';
+                        apkCallBtn.onclick = function (ev) {
+                            if (ev) ev.preventDefault();
+                            if (window.SpeedyHomeCallMasking && window.SpeedyHomeCallMasking.startMaskedVoiceCall) {
+                                window.SpeedyHomeCallMasking.startMaskedVoiceCall(orderId, 'customer', data.workerName || 'Verified Partner', data.workerMobile || '');
+                            }
+                        };
+                    }
+                    if (window.SpeedyHomeCallMasking && window.SpeedyHomeCallMasking.listenForIncomingCalls && canComm) {
+                        window.SpeedyHomeCallMasking.listenForIncomingCalls(orderId, 'customer');
                     }
                 }
 
@@ -3006,14 +3014,14 @@ _Sent securely via SpeedyHome Family Safety Shield._`;
                 let workerInfo = `${workerPhotoHtml}<strong>${workerDisplayName}</strong> • <span class="text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full font-bold border border-emerald-200"><i class="fa-solid fa-shield-halved"></i> ${maskedWorkerNumber}</span>`;
 
                 if (callWorkerBtn) {
-                    if (rawWorkerMobile) {
-                        const cleanNum = String(rawWorkerMobile).replace(/[^\d+]/g, '');
-                        callWorkerBtn.href = cleanNum.startsWith('+') ? `tel:${cleanNum}` : `tel:+91${cleanNum.slice(-10)}`;
-                        callWorkerBtn.classList.remove('opacity-50', 'pointer-events-none');
-                    } else {
-                        callWorkerBtn.href = "#";
-                        callWorkerBtn.classList.add('opacity-50', 'pointer-events-none');
-                    }
+                    callWorkerBtn.href = "#";
+                    callWorkerBtn.onclick = function (ev) {
+                        if (ev) ev.preventDefault();
+                        if (window.SpeedyHomeCallMasking && window.SpeedyHomeCallMasking.startMaskedVoiceCall) {
+                            window.SpeedyHomeCallMasking.startMaskedVoiceCall(orderId, 'customer', data.workerName || 'Verified Partner', rawWorkerMobile);
+                        }
+                    };
+                    callWorkerBtn.classList.remove('opacity-50', 'pointer-events-none');
                 }
                 if (workerNumDisplay) {
                     workerNumDisplay.innerHTML = `<i class="fa-solid fa-shield-halved text-[9px]"></i> ${maskedWorkerNumber} • थेट फोन कॉल`;
