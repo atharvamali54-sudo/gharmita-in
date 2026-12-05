@@ -4513,3 +4513,38 @@ function closeWorkerAiCareModal() {
 
 window.openWorkerAiCareModal = openWorkerAiCareModal;
 window.closeWorkerAiCareModal = closeWorkerAiCareModal;
+
+
+// ==========================================
+// 3D PRO WORKER FEATURES: DAILY TARGET & SHIFT CHECKLIST
+// ==========================================
+function toggleWorkerShiftCheck(btn) {
+    if (!btn) return;
+    const isChecked = btn.classList.toggle('is-checked');
+    if (isChecked) {
+        btn.classList.remove('bg-slate-50', 'border-slate-200', 'text-slate-700');
+        btn.classList.add('bg-emerald-50', 'border-emerald-400', 'text-emerald-800', 'shadow-xs');
+    } else {
+        btn.classList.add('bg-slate-50', 'border-slate-200', 'text-slate-700');
+        btn.classList.remove('bg-emerald-50', 'border-emerald-400', 'text-emerald-800', 'shadow-xs');
+    }
+    const total = document.querySelectorAll('.worker-shift-check').length;
+    const done = document.querySelectorAll('.worker-shift-check.is-checked').length;
+    const badge = document.getElementById('workerChecklistCountBadge');
+    if (badge) {
+        badge.innerText = done === total ? '✅ 3 / 3 Ready!' : `${done} / ${total} Ready`;
+    }
+}
+window.toggleWorkerShiftCheck = toggleWorkerShiftCheck;
+
+function syncWorkerDailyTargetProgress() {
+    const jobsEl = document.getElementById('apkTodayJobsCount');
+    const badge = document.getElementById('workerDailyTargetBadge');
+    const bar = document.getElementById('workerDailyTargetBar');
+    if (!jobsEl || !badge || !bar) return;
+    const count = parseInt((jobsEl.innerText || '0').replace(/\D/g, ''), 10) || 0;
+    const pct = Math.min(100, Math.max(4, Math.round((count / 5) * 100)));
+    badge.innerText = count >= 5 ? `🎉 ${count} / 5 Done!` : `${count} / 5 Jobs`;
+    bar.style.width = pct + '%';
+}
+setInterval(syncWorkerDailyTargetProgress, 2000);

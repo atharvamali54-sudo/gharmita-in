@@ -64,6 +64,73 @@
             } catch(e) {}
         })();
     </script>
+    <style id="worker3dProStyles">
+        @keyframes workerOrbFloat {
+            0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+            50% { transform: translate3d(10px, -12px, 12px) scale(1.08); }
+        }
+        @keyframes workerGlossSweep {
+            0% { transform: translateX(-140%) skewX(-20deg); }
+            45%, 100% { transform: translateX(240%) skewX(-20deg); }
+        }
+        @keyframes workerCardEntrance {
+            from { opacity: 0; transform: perspective(900px) translateY(12px) rotateX(4deg); }
+            to { opacity: 1; transform: perspective(900px) translateY(0) rotateX(0deg); }
+        }
+        .worker-3d-header {
+            background: linear-gradient(135deg, #0b1f4d 0%, #1557d0 48%, #0d9488 100%);
+            position: relative;
+            overflow: hidden;
+        }
+        .worker-3d-orb {
+            position: absolute;
+            border-radius: 9999px;
+            filter: blur(22px);
+            pointer-events: none;
+            animation: workerOrbFloat 6s ease-in-out infinite;
+        }
+        .worker-3d-hero-card {
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            box-shadow: 0 18px 36px -12px rgba(15, 23, 42, 0.18), 0 4px 12px rgba(37, 99, 235, 0.08);
+            transform-style: preserve-3d;
+            animation: workerCardEntrance 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+        }
+        .worker-gloss-card {
+            position: relative;
+            overflow: hidden;
+            transform-style: preserve-3d;
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+        }
+        .worker-gloss-card:active {
+            transform: perspective(700px) scale(0.97) rotateX(2deg);
+        }
+        .worker-gloss-card::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            width: 45%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.22), transparent);
+            animation: workerGlossSweep 4.5s ease-in-out infinite;
+            pointer-events: none;
+        }
+        .worker-3d-tile {
+            border-bottom-width: 4px;
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+            box-shadow: 0 8px 18px -6px rgba(15, 23, 42, 0.09);
+        }
+        .worker-3d-tile:active {
+            transform: translateY(2px) scale(0.97);
+            border-bottom-width: 2px;
+        }
+        .worker-3d-icon-float {
+            transition: transform 0.25s ease;
+        }
+        .worker-3d-tile:hover .worker-3d-icon-float {
+            transform: translateY(-2px) scale(1.06);
+        }
+    </style>
 </head>
 <body class="bg-gradient-to-br from-blue-600 via-indigo-700 to-blue-900 min-h-screen p-2 sm:p-4 md:p-8 flex items-center justify-center font-sans">
 
@@ -356,7 +423,9 @@ Today: ₹<span id="todayEarnings">0</span> (<span id="todayJobsCount">0</span> 
 <div id="apkWorkerAppContainer" class="w-full max-w-md mx-auto min-h-screen bg-[#f8fafc] text-slate-800 relative pb-28 font-sans select-none overflow-x-hidden">
 
     <!-- 1. Top Header with Deep Blue Curved Gradient -->
-    <div class="bg-gradient-to-b from-[#185adb] via-[#1a66ff] to-[#2575fc] rounded-b-[2.2rem] pt-3.5 pb-10 px-4 text-white shadow-md relative">
+    <div class="worker-3d-header rounded-b-[2.3rem] pt-4 pb-12 px-4 text-white shadow-xl">
+        <div class="worker-3d-orb w-36 h-36 bg-cyan-400/25 -top-10 -left-10"></div>
+        <div class="worker-3d-orb w-44 h-44 bg-emerald-400/20 -bottom-12 -right-10" style="animation-delay: -3s;"></div>
         <div class="flex items-center justify-between">
             <!-- Left: Logo & Slogan -->
             <div class="flex items-center gap-2.5">
@@ -385,7 +454,7 @@ Today: ₹<span id="todayEarnings">0</span> (<span id="todayJobsCount">0</span> 
     </div>
 
     <!-- 2. Worker Profile Hero Card (Overlapping header) -->
-    <div class="bg-white rounded-3xl p-4 shadow-lg border border-slate-100 -mt-6 mx-3.5 relative flex items-center justify-between z-10">
+    <div class="worker-3d-hero-card rounded-3xl p-4 border border-white/80 -mt-8 mx-3.5 relative flex items-center justify-between z-10">
         <div class="flex items-center gap-3 min-w-0 flex-1">
             <!-- Avatar with Online Dot -->
             <div class="relative shrink-0 cursor-pointer" onclick="triggerWorkerDashboardPhotoChange()">
@@ -397,7 +466,7 @@ Today: ₹<span id="todayEarnings">0</span> (<span id="todayJobsCount">0</span> 
 
             <!-- Details -->
             <div class="min-w-0 flex-1 space-y-0.5">
-                <div class="flex items-center gap-1.5">
+                <div class="flex flex-wrap items-center gap-1.5">
                     <h2 id="apkWorkerName" class="font-extrabold text-slate-800 text-base truncate">Prathamesh</h2>
                     <i class="fa-solid fa-circle-check text-blue-600 text-sm shrink-0"></i>
                     <button type="button" onclick="editWorkerName()" class="text-slate-400 hover:text-blue-600 text-xs ml-0.5" title="नाव बदला"><i class="fa-solid fa-pen-to-square"></i></button>
@@ -406,8 +475,8 @@ Today: ₹<span id="todayEarnings">0</span> (<span id="todayJobsCount">0</span> 
                     <span id="apkKycBadge" onclick="openWorkerKycModal()" class="bg-amber-100/90 text-amber-900 border border-amber-300 text-[10px] font-bold px-2 py-0.5 rounded-md inline-flex items-center gap-1 cursor-pointer">
                         <i class="fa-solid fa-shield-halved text-amber-600"></i> Verified Partner
                     </span>
-                    <button type="button" onclick="openWorkerIdCardModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-[10px] font-black px-2.5 py-0.5 rounded-md inline-flex items-center gap-1 shadow-xs cursor-pointer">
-                        <i class="fa-solid fa-id-badge text-amber-300"></i> 🪪 QR ओळखपत्र
+                    <button type="button" onclick="openWorkerIdCardModal()" class="bg-gradient-to-r from-indigo-600 to-blue-600 hover:brightness-110 text-white text-[10px] font-black px-2.5 py-1 rounded-lg inline-flex items-center gap-1 shadow-xs cursor-pointer whitespace-nowrap shrink-0">
+                        <i class="fa-solid fa-qrcode text-amber-300"></i> QR ID
                     </button>
                 </div>
                 <div class="flex items-center gap-1 text-[11px] text-slate-500 font-medium">
@@ -467,7 +536,7 @@ Today: ₹<span id="todayEarnings">0</span> (<span id="todayJobsCount">0</span> 
     <!-- 3. Online / Offline Status Banner with Switch -->
     <div id="apkOnlineStatusCard" onclick="toggleDuty()" class="speedy-3d-card bg-[#eafaf1] border border-[#c7eed8] rounded-2xl p-3.5 mx-3.5 mt-3 flex items-center justify-between shadow-sm transition cursor-pointer">
         <div class="flex items-center gap-3">
-            <div class="w-9 h-9 rounded-2xl bg-emerald-500 text-white flex items-center justify-center text-sm shadow-xs shrink-0">
+            <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white flex items-center justify-center text-base shadow-md shadow-emerald-500/30 shrink-0">
                 <i class="fa-solid fa-shield-halved"></i>
             </div>
             <div>
@@ -489,7 +558,7 @@ Today: ₹<span id="todayEarnings">0</span> (<span id="todayJobsCount">0</span> 
     <!-- 4. Financial Cards (Two Columns Side-by-Side) -->
     <div class="grid grid-cols-2 gap-3 mx-3.5 mt-3">
         <!-- Today's Earnings -->
-        <div onclick="openWorkerMyJobsModal('today')" class="speedy-3d-card bg-gradient-to-br from-[#1a73e8] to-[#1557bf] text-white p-3.5 rounded-2xl shadow-md flex flex-col justify-between cursor-pointer hover:shadow-lg transition relative overflow-hidden h-28">
+        <div onclick="openWorkerMyJobsModal('today')" class="worker-gloss-card speedy-3d-card bg-gradient-to-br from-[#1d4ed8] via-[#1a73e8] to-[#0f766e] text-white p-3.5 rounded-2xl shadow-lg shadow-blue-600/20 flex flex-col justify-between cursor-pointer h-28">
             <div class="flex items-center justify-between">
                 <div class="flex items-center gap-1.5 min-w-0">
                     <div class="w-7 h-7 rounded-xl bg-white/20 flex items-center justify-center text-xs text-white shrink-0">
@@ -508,7 +577,7 @@ Today: ₹<span id="todayEarnings">0</span> (<span id="todayJobsCount">0</span> 
         </div>
 
         <!-- Wallet Balance -->
-        <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 flex flex-col justify-between h-28">
+        <div class="worker-gloss-card speedy-3d-card bg-white p-3.5 rounded-2xl shadow-md border border-slate-200/70 flex flex-col justify-between h-28">
             <div onclick="openWorkerPaymentsModal()" class="flex items-center justify-between cursor-pointer">
                 <div class="flex items-center gap-1.5 min-w-0">
                     <div class="w-7 h-7 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-xs shrink-0">
@@ -532,7 +601,7 @@ Today: ₹<span id="todayEarnings">0</span> (<span id="todayJobsCount">0</span> 
     <!-- 5. 4 Quick Action Square Buttons -->
     <div class="grid grid-cols-4 gap-2.5 mx-3.5 mt-3.5">
         <!-- 1. Job Requests -->
-        <div onclick="scrollToApkJobs()" class="bg-[#edf4fe] hover:bg-[#e2edfd] rounded-2xl p-3 text-center cursor-pointer transition active:scale-95 flex flex-col items-center justify-center relative">
+        <div onclick="scrollToApkJobs()" class="worker-3d-tile bg-[#edf4fe] border border-blue-200 border-b-blue-300 rounded-2xl p-2.5 text-center cursor-pointer flex flex-col items-center justify-center relative">
             <div class="w-10 h-10 rounded-2xl bg-white shadow-xs flex items-center justify-center relative">
                 <i class="fa-solid fa-calendar-days text-blue-600 text-lg"></i>
                 <span id="apkJobCountBadge" class="absolute -top-1.5 -right-1.5 bg-rose-500 text-white text-[9px] font-black w-4 h-4 rounded-full flex items-center justify-center border border-white">0</span>
@@ -541,7 +610,7 @@ Today: ₹<span id="todayEarnings">0</span> (<span id="todayJobsCount">0</span> 
         </div>
 
         <!-- 2. My Jobs -->
-        <div onclick="openWorkerMyJobsModal()" class="bg-[#fef5e7] hover:bg-[#fdeed6] rounded-2xl p-3 text-center cursor-pointer transition active:scale-95 flex flex-col items-center justify-center">
+        <div onclick="openWorkerMyJobsModal()" class="worker-3d-tile bg-[#fef5e7] border border-amber-200 border-b-amber-300 rounded-2xl p-2.5 text-center cursor-pointer flex flex-col items-center justify-center">
             <div class="w-10 h-10 rounded-2xl bg-white shadow-xs flex items-center justify-center">
                 <i class="fa-solid fa-clock-rotate-left text-amber-500 text-lg"></i>
             </div>
@@ -549,7 +618,7 @@ Today: ₹<span id="todayEarnings">0</span> (<span id="todayJobsCount">0</span> 
         </div>
 
         <!-- 3. Payments -->
-        <div onclick="openWorkerPaymentsModal()" class="bg-[#eafaf1] hover:bg-[#dcf6e7] rounded-2xl p-3 text-center cursor-pointer transition active:scale-95 flex flex-col items-center justify-center">
+        <div onclick="openWorkerPaymentsModal()" class="worker-3d-tile bg-[#eafaf1] border border-emerald-200 border-b-emerald-300 rounded-2xl p-2.5 text-center cursor-pointer flex flex-col items-center justify-center">
             <div class="w-10 h-10 rounded-2xl bg-white shadow-xs flex items-center justify-center">
                 <i class="fa-solid fa-wallet text-emerald-500 text-lg"></i>
             </div>
@@ -557,7 +626,7 @@ Today: ₹<span id="todayEarnings">0</span> (<span id="todayJobsCount">0</span> 
         </div>
 
         <!-- 4. My Ratings -->
-        <div onclick="openWorkerRatingsModal()" class="bg-[#fdebee] hover:bg-[#fad8de] rounded-2xl p-3 text-center cursor-pointer transition active:scale-95 flex flex-col items-center justify-center">
+        <div onclick="openWorkerRatingsModal()" class="worker-3d-tile bg-[#fdebee] border border-rose-200 border-b-rose-300 rounded-2xl p-2.5 text-center cursor-pointer flex flex-col items-center justify-center">
             <div class="w-10 h-10 rounded-2xl bg-white shadow-xs flex items-center justify-center">
                 <i class="fa-solid fa-star text-rose-500 text-lg"></i>
             </div>
@@ -615,6 +684,64 @@ Today: ₹<span id="todayEarnings">0</span> (<span id="todayJobsCount">0</span> 
                 <div id="apkWeekCustomers" class="font-black text-slate-800 text-sm">0</div>
                 <div class="text-[10px] text-slate-400 font-medium">Customers</div>
             </div>
+        </div>
+    </div>
+
+    <!-- 7. NEW PRO FEATURE: Daily Target & Bonus Progress Card -->
+    <div id="workerDailyTargetCard" class="worker-gloss-card bg-gradient-to-r from-slate-900 via-indigo-950 to-slate-900 text-white rounded-3xl p-4 mx-3.5 mt-3.5 shadow-lg border border-indigo-500/30 space-y-2.5">
+        <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <span class="w-8 h-8 rounded-xl bg-amber-400/20 border border-amber-400/40 text-amber-300 flex items-center justify-center text-sm">🎯</span>
+                <div>
+                    <h4 class="text-xs font-black text-white">आजचे टार्गेट बोनस (Daily Target)</h4>
+                    <p class="text-[10px] text-indigo-200">५ कामे पूर्ण केल्यास <strong class="text-amber-300">+₹१५० एक्स्ट्रा बोनस!</strong></p>
+                </div>
+            </div>
+            <span id="workerDailyTargetBadge" class="text-[11px] font-black bg-amber-400 text-slate-950 px-2.5 py-1 rounded-full shadow-xs">0 / 5 Jobs</span>
+        </div>
+        <div class="w-full h-2.5 bg-white/15 rounded-full overflow-hidden">
+            <div id="workerDailyTargetBar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 rounded-full transition-all duration-500" style="width: 4%;"></div>
+        </div>
+    </div>
+
+    <!-- 8. NEW PRO FEATURE: High-Demand Pune Hotspots -->
+    <div id="workerHotspotsCard" class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 mx-3.5 mt-3.5 space-y-2.5">
+        <div class="flex items-center justify-between">
+            <h4 class="text-xs font-black text-slate-900 flex items-center gap-1.5">
+                <span>🔥 पुण्यातील जास्त मागणी असलेले भाग</span>
+            </h4>
+            <span class="text-[9px] font-bold bg-rose-50 text-rose-600 border border-rose-200 px-2 py-0.5 rounded-full animate-pulse">LIVE DEMAND</span>
+        </div>
+        <div class="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+            <span class="shrink-0 text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 px-3 py-1.5 rounded-full">🔥 Baner • High</span>
+            <span class="shrink-0 text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 px-3 py-1.5 rounded-full">⚡ Kothrud • Fast</span>
+            <span class="shrink-0 text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded-full">📍 Wakad • Active</span>
+            <span class="shrink-0 text-[11px] font-bold bg-blue-50 text-blue-700 border border-blue-200 px-3 py-1.5 rounded-full">📍 Hinjawadi</span>
+            <span class="shrink-0 text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 px-3 py-1.5 rounded-full">📍 Hadapsar</span>
+        </div>
+    </div>
+
+    <!-- 9. NEW PRO FEATURE: Pre-Shift Safety & Tool Checklist -->
+    <div id="workerSafetyChecklistCard" class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 mx-3.5 mt-3.5 space-y-2.5">
+        <div class="flex items-center justify-between">
+            <h4 class="text-xs font-black text-slate-900 flex items-center gap-1.5">
+                <span>🧰 कामापूर्वीची तयारी (Shift Checklist)</span>
+            </h4>
+            <span id="workerChecklistCountBadge" class="text-[10px] font-black bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-full">0 / 3 Ready</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-center">
+            <button type="button" onclick="toggleWorkerShiftCheck(this)" class="worker-shift-check bg-slate-50 border border-slate-200 rounded-2xl p-2.5 text-[10px] font-bold text-slate-700 transition cursor-pointer">
+                <span class="text-base block mb-1">🪪</span>
+                <span>ID कार्ड</span>
+            </button>
+            <button type="button" onclick="toggleWorkerShiftCheck(this)" class="worker-shift-check bg-slate-50 border border-slate-200 rounded-2xl p-2.5 text-[10px] font-bold text-slate-700 transition cursor-pointer">
+                <span class="text-base block mb-1">👕</span>
+                <span>युनिफॉर्म</span>
+            </button>
+            <button type="button" onclick="toggleWorkerShiftCheck(this)" class="worker-shift-check bg-slate-50 border border-slate-200 rounded-2xl p-2.5 text-[10px] font-bold text-slate-700 transition cursor-pointer">
+                <span class="text-base block mb-1">🛠️</span>
+                <span>टूल्स किट</span>
+            </button>
         </div>
     </div>
 
@@ -1357,7 +1484,7 @@ Today: ₹<span id="todayEarnings">0</span> (<span id="todayJobsCount">0</span> 
 <script src="js/firebase.js?v=56"></script>
 <script src="js/call-masking.js?v=56"></script>
 <script src="js/ui-3d.js?v=1"></script>
-<script src="js/worker.js?v=68"></script>
+<script src="js/worker.js?v=80"></script>
 <script src="js/pwa.js?v=68"></script>
 <script src="js/i18n.js?v=6"></script>
 
