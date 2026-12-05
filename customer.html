@@ -656,32 +656,6 @@
                         </div>
                     </div>
 
-                    <!-- 2. Dynamic Price & Bill Breakdown Card (Web) -->
-                    <div class="rounded-2xl border border-slate-200 bg-slate-50/80 p-3.5 space-y-2 text-xs shadow-2xs mt-3">
-                        <div class="flex items-center justify-between font-bold text-slate-700 text-xs uppercase tracking-wider border-b border-slate-200 pb-1">
-                            <span>Bill Summary</span>
-                            <span class="text-[11px] font-semibold text-slate-500 lowercase">(per-minute rate note)</span>
-                        </div>
-
-                        <div class="flex items-center justify-between text-slate-600 text-xs">
-                            <span>Base Visiting / Booking Charge</span>
-                            <span id="webBookingBaseChargeText" class="font-bold text-slate-800">₹99</span>
-                        </div>
-
-                        <div id="webBookingWalletDiscountRow" class="hidden flex items-center justify-between text-emerald-700 font-semibold text-xs">
-                            <span class="flex items-center gap-1">
-                                <i class="fa-solid fa-coins text-amber-500"></i>
-                                <span>Wallet Discount</span>
-                            </span>
-                            <span id="webBookingWalletDiscountText" class="font-bold text-emerald-700">-₹0</span>
-                        </div>
-
-                        <div class="flex items-center justify-between pt-1.5 border-t border-slate-200 font-black text-slate-900 text-sm">
-                            <span>Estimated Total to Pay:</span>
-                            <span id="webBookingEstimatedTotalText" class="text-emerald-700 text-base font-black">₹99</span>
-                        </div>
-                    </div>
-
                     <button type="submit" id="submitBtn" class="w-full bg-blue-600 hover:bg-blue-700 active:scale-[0.99] text-white font-bold py-3.5 rounded-xl shadow-md transition text-sm flex items-center justify-center gap-2 mt-4 cursor-pointer">
                         <i id="submitBtnIcon" class="fa-solid fa-lock text-xs"></i>
                         <span id="submitBtnText">Proceed to Pay ₹99 &amp; Confirm Booking</span>
@@ -2518,39 +2492,6 @@
                                     </div>
                                 </label>
                             </div>
-                        </div>
-
-                        <!-- 2. Dynamic Price & Bill Breakdown Card -->
-                        <div class="rounded-2xl border border-slate-200 bg-slate-50/80 p-3 space-y-1.5 text-xs shadow-2xs">
-                            <div class="flex items-center justify-between font-bold text-slate-700 text-[11px] uppercase tracking-wider border-b border-slate-200/80 pb-1">
-                                <span>Bill Summary</span>
-                                <span class="text-[10px] font-semibold text-slate-500 lowercase">(per-minute rate note)</span>
-                            </div>
-
-                            <!-- Base Visiting / Booking Charge -->
-                            <div class="flex items-center justify-between text-slate-600">
-                                <span>Base Visiting / Booking Charge</span>
-                                <span id="bookingBaseChargeText" class="font-bold text-slate-800">₹99</span>
-                            </div>
-
-                            <!-- Wallet Discount (if applied) -->
-                            <div id="bookingWalletDiscountRow" class="hidden flex items-center justify-between text-emerald-700 font-semibold">
-                                <span class="flex items-center gap-1">
-                                    <i class="fa-solid fa-coins text-amber-500"></i>
-                                    <span>Wallet Discount</span>
-                                </span>
-                                <span id="bookingWalletDiscountText" class="font-bold text-emerald-700">-₹0</span>
-                            </div>
-
-                            <!-- Estimated Total to Pay -->
-                            <div class="flex items-center justify-between pt-1.5 border-t border-slate-200 font-black text-slate-900 text-sm">
-                                <span>Estimated Total to Pay:</span>
-                                <span id="bookingEstimatedTotalText" class="text-emerald-700 text-base font-black">₹99</span>
-                            </div>
-
-                            <p class="text-[10px] text-slate-400 leading-tight pt-0.5">
-                                * Base charge covers verified doorstep arrival. Work is billed transparently at per-minute rate.
-                            </p>
                         </div>
 
                         <!-- 3. Dynamic CTA Button -->
