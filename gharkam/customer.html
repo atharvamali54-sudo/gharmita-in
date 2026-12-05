@@ -588,6 +588,45 @@
                             <p><strong>Address:</strong> <span id="statusAddress">-</span></p>
                         </div>
 
+                        <!-- Detailed Live Work Time, Materials & Bill Summary -->
+                        <div id="customerOrderDetailsSummaryBox" class="rounded-xl bg-indigo-50/70 border border-indigo-200/80 p-3.5 text-xs space-y-2">
+                            <div class="flex items-center justify-between border-b border-indigo-200/70 pb-1.5">
+                                <span class="font-extrabold text-indigo-950 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-clipboard-list text-indigo-600"></i> ऑर्डर व कामाचा तपशील
+                                </span>
+                                <span id="statusOrderIdBadge" class="font-mono font-bold text-[10px] bg-white px-2 py-0.5 rounded-md border border-indigo-200 text-indigo-800">#------</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 text-[11px]">
+                                <div class="bg-white/80 rounded-lg p-2 border border-indigo-100">
+                                    <span class="text-slate-400 block text-[10px] font-semibold">📅 तारीख व वेळ</span>
+                                    <strong id="statusBookingDateTime" class="text-slate-800">-</strong>
+                                </div>
+                                <div class="bg-white/80 rounded-lg p-2 border border-indigo-100">
+                                    <span class="text-slate-400 block text-[10px] font-semibold">⏱️ कामाची वेळ (Time)</span>
+                                    <strong id="statusWorkDuration" class="text-indigo-700 font-mono">-</strong>
+                                </div>
+                                <div class="bg-white/80 rounded-lg p-2 border border-indigo-100 col-span-2">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <div>
+                                            <span class="text-slate-400 block text-[10px] font-semibold">🛍️ वापरलेले साहित्य (Material Used)</span>
+                                            <strong id="statusMaterialUsed" class="text-slate-800">साहित्य नोंद नाही (₹0)</strong>
+                                        </div>
+                                        <button type="button" id="statusSummaryReceiptBtn" onclick="openCustomerReceiptModal()" class="hidden bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-[10px] px-2.5 py-1 rounded-lg transition shadow-xs shrink-0 cursor-pointer">
+                                            🧾 पावती पहा
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="bg-white/80 rounded-lg p-2 border border-indigo-100">
+                                    <span class="text-slate-400 block text-[10px] font-semibold">💳 बिल तपशील (Fare)</span>
+                                    <strong id="statusFareBreakdown" class="text-emerald-700">-</strong>
+                                </div>
+                                <div class="bg-white/80 rounded-lg p-2 border border-indigo-100">
+                                    <span class="text-slate-400 block text-[10px] font-semibold">✅ पेमेंट स्थिती</span>
+                                    <strong id="statusPaymentState" class="text-slate-800">-</strong>
+                                </div>
+                            </div>
+                        </div>
+
                         <!-- Family Safety Share Card (Right Side - Live Booking Status) -->
                         <div id="familySafetyShareCard" class="hidden rounded-2xl border border-blue-200/90 bg-gradient-to-br from-blue-50/70 via-white to-slate-50 p-4 shadow-sm space-y-3 transition">
                             <div class="flex items-center justify-between gap-2 border-b border-blue-100 pb-2.5">
@@ -839,7 +878,7 @@
                         <div id="completedOrCancelledMsg" class="hidden text-center py-6 space-y-2">
                             <div id="finishedIcon" class="text-3xl">🎉</div>
                             <h4 id="finishedTitle" class="font-bold text-slate-800 text-sm">Order Completed</h4>
-                            <p class="text-xs text-slate-500">This order is completed or cancelled. Live tracking is closed.</p>
+                            <p id="finishedDesc" class="text-xs text-slate-500">This order is completed or cancelled. Live tracking is closed.</p>
                             <button type="button" onclick="closeLiveStatusView()" class="mt-2 inline-flex items-center gap-1.5 bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs py-2 px-4 rounded-xl shadow transition cursor-pointer">
                                 <i class="fa-solid fa-plus-circle"></i> नवीन काम बुक करा (Book Another Service)
                             </button>
@@ -982,6 +1021,45 @@
                     <div><span class="text-slate-400 block text-[10px]">Budget</span><strong id="apkStatusBudget" class="text-emerald-600 font-bold">-</strong></div>
                     <div><span class="text-slate-400 block text-[10px]">Assigned Worker</span><span id="apkStatusWorker" class="text-blue-600 font-bold">Finding Worker...</span></div>
                     <div><span class="text-slate-400 block text-[10px]">Worker Rating</span><span id="apkStatusWorkerRating" class="text-amber-600 font-bold">--</span></div>
+                </div>
+
+                <!-- Mobile Detailed Live Work Time, Materials & Bill Summary -->
+                <div id="apkOrderDetailsSummaryBox" class="rounded-xl bg-indigo-50/70 border border-indigo-200/80 p-3 text-xs space-y-2">
+                    <div class="flex items-center justify-between border-b border-indigo-200/70 pb-1">
+                        <span class="font-extrabold text-indigo-950 text-[11px] flex items-center gap-1">
+                            <i class="fa-solid fa-clipboard-list text-indigo-600"></i> ऑर्डर व कामाचा तपशील
+                        </span>
+                        <span id="apkStatusOrderIdBadge" class="font-mono font-bold text-[10px] bg-white px-2 py-0.5 rounded-md border border-indigo-200 text-indigo-800">#------</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-1.5 text-[11px]">
+                        <div class="bg-white/80 rounded-lg p-2 border border-indigo-100">
+                            <span class="text-slate-400 block text-[9px] font-semibold">📅 तारीख व वेळ</span>
+                            <strong id="apkStatusBookingDateTime" class="text-slate-800">-</strong>
+                        </div>
+                        <div class="bg-white/80 rounded-lg p-2 border border-indigo-100">
+                            <span class="text-slate-400 block text-[9px] font-semibold">⏱️ कामाची वेळ (Time)</span>
+                            <strong id="apkStatusWorkDuration" class="text-indigo-700 font-mono">-</strong>
+                        </div>
+                        <div class="bg-white/80 rounded-lg p-2 border border-indigo-100 col-span-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <div>
+                                    <span class="text-slate-400 block text-[9px] font-semibold">🛍️ वापरलेले साहित्य (Material Used)</span>
+                                    <strong id="apkStatusMaterialUsed" class="text-slate-800">साहित्य नोंद नाही (₹0)</strong>
+                                </div>
+                                <button type="button" id="apkSummaryReceiptBtn" onclick="openCustomerReceiptModal()" class="hidden bg-amber-500 hover:bg-amber-600 text-slate-950 font-extrabold text-[10px] px-2 py-1 rounded-lg transition shadow-xs shrink-0">
+                                    🧾 पावती
+                                </button>
+                            </div>
+                        </div>
+                        <div class="bg-white/80 rounded-lg p-2 border border-indigo-100">
+                            <span class="text-slate-400 block text-[9px] font-semibold">💳 बिल तपशील</span>
+                            <strong id="apkStatusFareBreakdown" class="text-emerald-700">-</strong>
+                        </div>
+                        <div class="bg-white/80 rounded-lg p-2 border border-indigo-100">
+                            <span class="text-slate-400 block text-[9px] font-semibold">✅ पेमेंट स्थिती</span>
+                            <strong id="apkStatusPaymentState" class="text-slate-800">-</strong>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Mobile Work Start QR & PIN Card (When Worker Arrives) -->

@@ -2951,6 +2951,10 @@ _Sent securely via SpeedyHome Family Safety Shield._`;
                         workerMobileEl.innerHTML = workerInfo;
                         document.getElementById('finishedIcon').innerText = "🎉";
                         document.getElementById('finishedTitle').innerText = "Order Completed Successfully";
+                        const completedDesc = document.getElementById('finishedDesc');
+                        if (completedDesc) {
+                            completedDesc.innerText = "काम यशस्वीरित्या पूर्ण झाले! वरील तपशीलात कामाचा वेळ, साहित्य व एकूण बिलाची संपूर्ण माहिती पहा.";
+                        }
 
                         if (!data.isRated && !window['ratingPrompted_' + orderId]) {
                             window['ratingPrompted_' + orderId] = true;
@@ -3078,6 +3082,9 @@ _Sent securely via SpeedyHome Family Safety Shield._`;
 
                 // --- Pay-Per-Minute QR Code & Live Meter Dynamic Controller ---
                 handleCustomerPayPerMinuteState(orderId, data);
+                if (typeof updateCustomerOrderDetailsSummary === 'function') {
+                    updateCustomerOrderDetailsSummary(orderId, data);
+                }
             });
         }
 
@@ -3411,8 +3418,16 @@ _Sent securely via SpeedyHome Family Safety Shield._`;
                                 <span class="font-mono font-black text-sm tracking-widest bg-white px-2.5 py-1 rounded-lg border border-amber-300 text-amber-900">${escapeHtml(effectivePin)}</span>
                             </div>
                         ` : `
-                            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-[11px] font-bold text-emerald-800 flex items-center justify-between">
-                                <span><i class="fa-solid fa-stopwatch mr-1"></i> काम सुरू झाले आहे (₹३/मि. मीटर चालू)</span>
+                            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-[11px] text-emerald-900 space-y-1">
+                                <div class="font-bold flex items-center justify-between">
+                                    <span><i class="fa-solid fa-stopwatch mr-1"></i> काम सुरू आहे (₹३/मि. मीटर चालू)</span>
+                                    ${order.workStartedAt ? `<span class="font-mono text-[10px] bg-white px-2 py-0.5 rounded border border-emerald-200">${Math.max(1, Math.ceil((Date.now() - Number(order.workStartedAt)) / 60000))} मि. पासून</span>` : ''}
+                                </div>
+                                ${(Number(order.materialCost || 0) > 0 || (order.materialItems && String(order.materialItems).trim())) ? `
+                                    <div class="text-[10px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-2 py-1">
+                                        🛍️ साहित्य: <strong>${escapeHtml(order.materialItems || 'साहित्य')}</strong> (₹${Number(order.materialCost || 0)})
+                                    </div>
+                                ` : ''}
                             </div>
                         `}
                         <button type="button" onclick="trackSelectedOrder('${orderId}')" class="w-full bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:to-indigo-800 text-white font-extrabold py-2.5 px-4 rounded-xl text-xs shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
@@ -3487,9 +3502,13 @@ _Sent securely via SpeedyHome Family Safety Shield._`;
                         </div>
                         <div class="grid grid-cols-2 gap-1.5 text-slate-600">
                             <p><strong>Order ID:</strong> <span class="font-mono">#${orderId.slice(-6).toUpperCase()}</span></p>
-                            <p><strong>Budget:</strong> <span class="font-bold ${isDisputed ? 'text-rose-600' : 'text-emerald-600'}">${escapeHtml(order.budget || '-')}</span></p>
-                            <p><strong>Date:</strong> ${escapeHtml(order.date || '-')}</p>
+                            <p><strong>Bill:</strong> <span class="font-bold ${isDisputed ? 'text-rose-600' : 'text-emerald-600'}">${order.finalAmount ? '₹' + order.finalAmount : escapeHtml(order.budget || '-')}</span></p>
+                            <p><strong>Date &amp; Time:</strong> ${escapeHtml(order.date || '-')} ${order.time ? '(' + escapeHtml(order.time) + ')' : ''}</p>
                             <p><strong>Location:</strong> ${escapeHtml(order.area || '-')}</p>
+                            ${(isCompleted || isDisputed) ? `
+                                <p><strong>⏱️ कामाचा वेळ:</strong> ${order.totalWorkMinutes ? order.totalWorkMinutes + ' मिनिटे' : (order.workStartedAt && order.completedAt ? Math.max(1, Math.ceil((Number(order.completedAt) - Number(order.workStartedAt)) / 60000)) + ' मिनिटे' : '-')}</p>
+                                <p><strong>🛍️ साहित्य:</strong> ${(Number(order.materialCost || 0) > 0 || (order.materialItems && String(order.materialItems).trim())) ? `${escapeHtml(order.materialItems || 'साहित्य')} (₹${Number(order.materialCost || 0)})` : 'नाही (₹0)'}</p>
+                            ` : ''}
                         </div>
                         ${isDisputed ? `
                         <div class="bg-white border border-rose-200 rounded-xl p-2.5 space-y-1 text-slate-800">
@@ -3526,18 +3545,26 @@ _Sent securely via SpeedyHome Family Safety Shield._`;
 
         function trackSelectedOrder(orderId) {
             if (typeof closeMyOrdersModal === 'function') closeMyOrdersModal();
-            customerNavTo('home');
+            if (typeof isCustomerAppModeActive === 'function' && isCustomerAppModeActive()) {
+                customerNavTo('home');
+            }
             trackLiveStatus(orderId);
             setTimeout(() => {
-                const qrCard = document.getElementById('customerWorkStartQrCard');
+                const isApp = typeof isCustomerAppModeActive === 'function' && isCustomerAppModeActive();
+                const qrCard = document.getElementById(isApp ? 'apkWorkStartQrCard' : 'customerWorkStartQrCard');
+                const meterCard = document.getElementById(isApp ? 'apkLiveWorkMeterCard' : 'customerLiveWorkMeterCard');
+                const summaryCard = document.getElementById(isApp ? 'apkCustomerLiveStatusCard' : 'customerLiveStatusColumn');
                 const target = (qrCard && !qrCard.classList.contains('hidden'))
                     ? qrCard
-                    : (document.getElementById('customerLiveStatusColumn') || document.getElementById('liveStatusContainer') || document.getElementById('stepsTrackerContainer'));
+                    : ((meterCard && !meterCard.classList.contains('hidden'))
+                        ? meterCard
+                        : (summaryCard || document.getElementById('stepsTrackerContainer')));
                 if (target) {
                     target.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }
-            }, 350);
+            }, 150);
         }
+        window.trackSelectedOrder = trackSelectedOrder;
 
         // Bottom Nav bar handler (Dedicated Full-Page Screens: Home, Bookings, Money, Profile)
         function customerNavTo(target) {
@@ -5030,7 +5057,8 @@ function handleCustomerPayPerMinuteState(orderId, data) {
             const dReceiptBtn = document.getElementById('customerMaterialReceiptBtn');
             const mReceiptBtn = document.getElementById('apkMaterialReceiptBtn');
 
-            if (matCost > 0) {
+            const hasMatText = curData.materialItems && String(curData.materialItems).trim().length > 0;
+            if (matCost > 0 || hasMatText) {
                 if (dMatBox) dMatBox.classList.remove('hidden');
                 if (mMatBox) mMatBox.classList.remove('hidden');
                 if (dMatCost) dMatCost.innerText = `₹${matCost}`;
@@ -5084,6 +5112,16 @@ function handleCustomerPayPerMinuteState(orderId, data) {
                 if (dStatusText) dStatusText.innerText = '🟢 काम चालू आहे (Live Work)';
                 if (mStatusText) mStatusText.innerText = '🟢 काम चालू आहे';
             }
+
+            if (typeof updateCustomerOrderDetailsSummary === 'function') {
+                updateCustomerOrderDetailsSummary(orderId, curData, {
+                    timeString,
+                    laborFare,
+                    matCost,
+                    totalCombinedFare,
+                    isPaused: !!curData.isWorkPaused
+                });
+            }
         };
 
         if (_customerLiveMeterInterval) {
@@ -5109,11 +5147,109 @@ function handleCustomerPayPerMinuteState(orderId, data) {
         if (finalVal) {
             const dBud = document.getElementById('statusBudget');
             const mBud = document.getElementById('apkStatusBudget');
-            if (dBud) dBud.innerText = `₹${finalVal}`;
-            if (mBud) mBud.innerText = `₹${finalVal} (${data.totalWorkMinutes || 0} मि. काम)`;
+            if (dBud) dBud.innerText = String(finalVal).replace(/₹/g, '');
+            if (mBud) mBud.innerText = `₹${String(finalVal).replace(/₹/g, '')} (${data.totalWorkMinutes || 0} मि. काम)`;
         }
     }
 }
+
+function updateCustomerOrderDetailsSummary(orderId, data, liveMetrics) {
+    if (!data) return;
+
+    const shortId = '#' + String(orderId || '').slice(-6).toUpperCase();
+    const bookingDt = `${data.date || '-'} ${data.time ? '(' + data.time + ')' : ''}`.trim();
+
+    let durationText = 'काम सुरू होणे बाकी';
+    let laborFare = Number(data.laborAmount || 0);
+    const matCost = liveMetrics ? Number(liveMetrics.matCost || 0) : Number(data.materialCost || 0);
+    const matItems = (data.materialItems || '').trim();
+
+    if (liveMetrics && data.status === 'In Progress') {
+        durationText = liveMetrics.isPaused ? `${liveMetrics.timeString} (पॉज)` : `${liveMetrics.timeString} (चालू)`;
+        laborFare = Number(liveMetrics.laborFare || 60);
+    } else if (data.status === 'In Progress') {
+        const now = Date.now();
+        const startedAt = Number(data.workStartedAt || now);
+        let pausedSec = Number(data.totalPausedSeconds || 0);
+        if (data.isWorkPaused && data.workCurrentPauseStartedAt) {
+            pausedSec += Math.floor((now - Number(data.workCurrentPauseStartedAt)) / 1000);
+        }
+        const netSec = Math.max(0, Math.floor((now - startedAt) / 1000) - pausedSec);
+        const h = Math.floor(netSec / 3600);
+        const m = Math.floor((netSec % 3600) / 60);
+        const s = netSec % 60;
+        const ts = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        durationText = data.isWorkPaused ? `${ts} (पॉज)` : `${ts} (चालू)`;
+        const billedMins = Math.ceil(netSec / 60);
+        laborFare = billedMins > 20 ? (60 + (billedMins - 20) * 3) : 60;
+    } else if (data.status === 'Completed' || data.status === 'Payment Dispute') {
+        let mins = Number(data.totalWorkMinutes || 0);
+        if (!mins && data.workStartedAt && data.completedAt) {
+            mins = Math.max(1, Math.ceil((Number(data.completedAt) - Number(data.workStartedAt)) / 60000));
+        }
+        durationText = mins > 0 ? `${mins} मिनिटे` : 'पूर्ण झाले';
+        const finalAmt = Number(data.finalAmount || data.orderAmount || 0);
+        if (!laborFare && finalAmt > 0) {
+            laborFare = Math.max(0, finalAmt - matCost);
+        }
+    } else if (data.status === 'Cancelled') {
+        durationText = 'रद्द (Cancelled)';
+    } else if (data.status === 'Reached Location') {
+        durationText = 'QR / PIN नंतर सुरू होईल';
+    }
+
+    const matText = (matCost > 0 || matItems)
+        ? `${matItems ? matItems : 'साहित्य'} (₹${matCost})`
+        : 'साहित्य नोंद नाही (₹0)';
+
+    const totalFare = liveMetrics
+        ? Number(liveMetrics.totalCombinedFare || (laborFare + matCost))
+        : (Number(data.finalAmount || data.orderAmount || 0) || (laborFare + matCost));
+
+    let fareText = data.budget || '₹180 / तास';
+    if (data.status === 'In Progress' || data.status === 'Completed' || data.status === 'Payment Dispute' || totalFare > 0) {
+        if (matCost > 0) {
+            fareText = `मजुरी ₹${laborFare} + साहित्य ₹${matCost} = ₹${totalFare}`;
+        } else if (totalFare > 0) {
+            fareText = `₹${totalFare}`;
+        }
+    }
+
+    let payStateText = `कामानंतर (${data.paymentMethod === 'online' ? 'Online' : 'UPI / Cash'})`;
+    if (data.paymentStatus === 'Paid') {
+        payStateText = `✅ Paid (${data.paymentMethod || 'Online'})`;
+    } else if (data.status === 'Payment Dispute' || data.isPaymentDisputed) {
+        payStateText = '⚠️ पेमेंट बाकी (Dispute)';
+    } else if (data.status === 'Completed') {
+        payStateText = data.paymentMethod ? `✅ ${data.paymentMethod}` : '✅ पूर्ण (Settled)';
+    } else if (data.status === 'Cancelled') {
+        payStateText = '❌ Cancelled';
+    }
+
+    if (data.materialReceiptUrl) {
+        window._lastCustomerReceiptUrl = data.materialReceiptUrl;
+    }
+
+    const setVal = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.innerText = val;
+    };
+    const toggleReceipt = (id, show) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('hidden', !show);
+    };
+
+    ['', 'apk'].forEach((prefix) => {
+        setVal(prefix ? `${prefix}StatusOrderIdBadge` : 'statusOrderIdBadge', shortId);
+        setVal(prefix ? `${prefix}StatusBookingDateTime` : 'statusBookingDateTime', bookingDt);
+        setVal(prefix ? `${prefix}StatusWorkDuration` : 'statusWorkDuration', durationText);
+        setVal(prefix ? `${prefix}StatusMaterialUsed` : 'statusMaterialUsed', matText);
+        setVal(prefix ? `${prefix}StatusFareBreakdown` : 'statusFareBreakdown', fareText);
+        setVal(prefix ? `${prefix}StatusPaymentState` : 'statusPaymentState', payStateText);
+        toggleReceipt(prefix ? `${prefix}SummaryReceiptBtn` : 'statusSummaryReceiptBtn', !!data.materialReceiptUrl);
+    });
+}
+window.updateCustomerOrderDetailsSummary = updateCustomerOrderDetailsSummary;
 
 function renderCustomerStartQr(containerId, qrText) {
     const container = document.getElementById(containerId);
