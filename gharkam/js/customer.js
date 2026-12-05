@@ -5081,17 +5081,47 @@ function handleCustomerPayPerMinuteState(orderId, data) {
 
             const totalCombinedFare = laborFare + matCost;
 
-            const dTimer = document.getElementById('customerLiveWorkTimer');
-            const mTimer = document.getElementById('apkLiveWorkTimer');
+            const hhStr = String(hrs).padStart(2, '0');
+            const mmStr = String(mins).padStart(2, '0');
+            const ssStr = String(secs).padStart(2, '0');
+            const isPausedNow = !!curData.isWorkPaused;
+
+            const update3dDigit = (elId, nextDigitStr) => {
+                const tileEl = document.getElementById(elId);
+                if (!tileEl) return;
+                tileEl.classList.toggle('is-paused', isPausedNow);
+                if (tileEl.textContent !== nextDigitStr) {
+                    tileEl.textContent = nextDigitStr;
+                    tileEl.classList.remove('is-ticking');
+                    void tileEl.offsetWidth;
+                    tileEl.classList.add('is-ticking');
+                }
+            };
+
+            update3dDigit('customerLiveTimerHrs', hhStr);
+            update3dDigit('customerLiveTimerMins', mmStr);
+            update3dDigit('customerLiveTimerSecs', ssStr);
+            update3dDigit('apkLiveTimerHrs', hhStr);
+            update3dDigit('apkLiveTimerMins', mmStr);
+            update3dDigit('apkLiveTimerSecs', ssStr);
+
+            document.querySelectorAll('[data-3d-colon]').forEach((colEl) => {
+                colEl.classList.toggle('is-paused', isPausedNow);
+            });
+
+            const liveNowStr = new Date(now).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+            const startClockStr = new Date(startedAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true });
+            ['customerCurrentClockNow', 'apkCurrentClockNow'].forEach((id) => {
+                const el = document.getElementById(id);
+                if (el) el.innerText = liveNowStr;
+            });
+            ['customerWorkStartedAtText', 'apkWorkStartedAtText'].forEach((id) => {
+                const el = document.getElementById(id);
+                if (el) el.innerText = startClockStr;
+            });
+
             const dAmt = document.getElementById('customerLiveWorkAmount');
             const mAmt = document.getElementById('apkLiveWorkAmount');
-
-            if (dTimer) {
-                dTimer.innerText = curData.isWorkPaused ? `${timeString} (पॉज)` : timeString;
-            }
-            if (mTimer) {
-                mTimer.innerText = curData.isWorkPaused ? `${timeString} (पॉज)` : timeString;
-            }
             if (dAmt) dAmt.innerText = `₹${totalCombinedFare}`;
             if (mAmt) mAmt.innerText = `₹${totalCombinedFare}`;
 

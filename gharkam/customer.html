@@ -49,6 +49,122 @@
             } catch(e) {}
         })();
     </script>
+    <style id="speedy3dTimerStyles">
+        .speedy-3d-meter-card {
+            position: relative;
+            background: radial-gradient(circle at top right, rgba(16, 185, 129, 0.22), transparent 55%),
+                        radial-gradient(circle at bottom left, rgba(99, 102, 241, 0.25), transparent 55%),
+                        linear-gradient(145deg, #090d16 0%, #111827 52%, #1e1b4b 100%);
+            box-shadow: 0 20px 38px -12px rgba(15, 23, 42, 0.72), 0 0 0 1px rgba(52, 211, 153, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+            transform-style: preserve-3d;
+        }
+        .speedy-3d-clock-stage {
+            perspective: 900px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.45rem;
+            padding: 0.35rem 0.25rem;
+            transform-style: preserve-3d;
+        }
+        .speedy-3d-unit {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.3rem;
+        }
+        .speedy-3d-tile {
+            position: relative;
+            min-width: 3.45rem;
+            padding: 0.55rem 0.7rem;
+            border-radius: 0.9rem;
+            background: linear-gradient(180deg, #1f2937 0%, #0f172a 50%, #064e3b 100%);
+            border: 1px solid rgba(52, 211, 153, 0.55);
+            box-shadow:
+                0 6px 0 #022c22,
+                0 12px 24px rgba(16, 185, 129, 0.35),
+                inset 0 1px 1px rgba(255, 255, 255, 0.32);
+            color: #6ee7b7;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-weight: 900;
+            font-size: 1.85rem;
+            line-height: 1;
+            letter-spacing: 0.04em;
+            text-shadow: 0 2px 12px rgba(16, 185, 129, 0.65);
+            transform: rotateX(10deg);
+            transform-style: preserve-3d;
+            overflow: hidden;
+            transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease, color 0.3s ease;
+        }
+        .speedy-3d-tile::before {
+            content: '';
+            position: absolute;
+            inset: 0 0 50% 0;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.18), rgba(255, 255, 255, 0.02));
+            pointer-events: none;
+        }
+        .speedy-3d-tile::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            top: 50%;
+            height: 1.5px;
+            background: rgba(2, 6, 23, 0.65);
+            box-shadow: 0 1px 0 rgba(255, 255, 255, 0.12);
+            pointer-events: none;
+        }
+        .speedy-3d-tile.is-paused {
+            background: linear-gradient(180deg, #451a03 0%, #1c1917 52%, #78350f 100%);
+            border-color: rgba(251, 191, 36, 0.6);
+            color: #fcd34d;
+            box-shadow:
+                0 6px 0 #451a03,
+                0 12px 22px rgba(245, 158, 11, 0.32),
+                inset 0 1px 1px rgba(255, 255, 255, 0.25);
+            text-shadow: 0 2px 12px rgba(245, 158, 11, 0.55);
+        }
+        .speedy-3d-tile.is-ticking {
+            animation: speedyFlipTick3D 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .speedy-3d-label {
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: #94a3b8;
+        }
+        .speedy-3d-colon {
+            font-size: 1.65rem;
+            font-weight: 900;
+            color: #34d399;
+            margin-bottom: 1.15rem;
+            text-shadow: 0 0 12px rgba(52, 211, 153, 0.8);
+            animation: speedyColonPulse 1s ease-in-out infinite;
+        }
+        .speedy-3d-colon.is-paused {
+            color: #fbbf24;
+            animation: none;
+            opacity: 0.7;
+        }
+        @keyframes speedyFlipTick3D {
+            0% {
+                transform: rotateX(-62deg) scale(0.94);
+                filter: brightness(1.45);
+            }
+            55% {
+                transform: rotateX(16deg) scale(1.05);
+            }
+            100% {
+                transform: rotateX(10deg) scale(1);
+                filter: brightness(1);
+            }
+        }
+        @keyframes speedyColonPulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.35; transform: scale(0.9); }
+        }
+    </style>
 </head>
 <body class="bg-gradient-to-br from-blue-600 via-indigo-700 to-blue-900 min-h-screen p-2 sm:p-4 md:p-8 flex items-center justify-center font-sans">
 
@@ -627,6 +743,96 @@
                             </div>
                         </div>
 
+                        <!-- Work Start QR & PIN Card (When Worker Arrives at Location) -->
+                        <div id="customerWorkStartQrCard" class="hidden rounded-2xl bg-gradient-to-br from-indigo-900 to-slate-900 text-white p-4 shadow-lg border border-indigo-500/30 text-center space-y-3">
+                            <div class="flex items-center justify-between border-b border-indigo-700/50 pb-2">
+                                <span class="text-xs font-black text-indigo-300 uppercase tracking-wider flex items-center gap-1.5">
+                                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> 📍 कामगार पत्त्यावर पोहोचला आहे!
+                                </span>
+                                <span class="bg-indigo-600/60 text-indigo-100 text-[10px] font-bold px-2 py-0.5 rounded-full">Start QR</span>
+                            </div>
+                            <p class="text-xs text-indigo-100">काम सुरू करण्यासाठी खालील QR कोड कामगाराला स्कॅन करू द्या:</p>
+                            <div class="bg-white p-3 rounded-2xl inline-block shadow-inner mx-auto">
+                                <div id="customerWorkStartQrContainer" class="flex items-center justify-center min-w-[160px] min-h-[160px]"></div>
+                            </div>
+                            <div class="bg-white/10 rounded-xl p-2.5 backdrop-blur-xs">
+                                <span class="text-[11px] text-indigo-200 block">किंवा कामगाराला हा ४-अंकी स्टार्ट पिन सांगा:</span>
+                                <span id="customerStartOtpDisplay" class="text-2xl font-black font-mono tracking-widest text-emerald-400 block mt-0.5">----</span>
+                            </div>
+                            <p class="text-[10px] text-slate-300">स्कॅन होताच टायमर सुरू होईल आणि मिनिटांचे बिलिंग (₹३/मि.) चालू होईल.</p>
+                        </div>
+
+                        <!-- Live Work Meter & 3D Animated Timer Card (When Work is In Progress) -->
+                        <div id="customerLiveWorkMeterCard" class="hidden speedy-3d-meter-card rounded-2xl text-white p-4 sm:p-5 border border-emerald-500/30 text-center space-y-3.5">
+                            <div class="flex items-center justify-between border-b border-white/10 pb-2.5">
+                                <span class="text-xs font-black text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                                    <span id="customerMeterStatusText">🟢 काम चालू आहे (Live Work)</span>
+                                </span>
+                                <span class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-black px-2.5 py-0.5 rounded-full">₹३ / मिनिट</span>
+                            </div>
+
+                            <!-- Synced Start Time & Current Clock Strip -->
+                            <div class="flex items-center justify-between gap-2 text-[10px] bg-white/5 border border-white/10 rounded-xl px-3 py-1.5 text-slate-300">
+                                <span>🕒 चालू वेळ: <strong id="customerCurrentClockNow" class="text-white font-mono">--:--:--</strong></span>
+                                <span>▶️ काम सुरू: <strong id="customerWorkStartedAtText" class="text-emerald-300 font-mono">--:--</strong></span>
+                            </div>
+
+                            <!-- Running 3D Animated Digital Timer -->
+                            <div class="py-1">
+                                <span class="text-[10px] text-slate-400 font-bold uppercase tracking-widest block mb-1.5">कामाची वेळ (LIVE 3D TIMER)</span>
+                                <div id="customerLiveWorkTimer" class="speedy-3d-clock-stage">
+                                    <div class="speedy-3d-unit">
+                                        <div id="customerLiveTimerHrs" class="speedy-3d-tile">00</div>
+                                        <span class="speedy-3d-label">HR</span>
+                                    </div>
+                                    <span class="speedy-3d-colon" data-3d-colon="desktop">:</span>
+                                    <div class="speedy-3d-unit">
+                                        <div id="customerLiveTimerMins" class="speedy-3d-tile">00</div>
+                                        <span class="speedy-3d-label">MIN</span>
+                                    </div>
+                                    <span class="speedy-3d-colon" data-3d-colon="desktop">:</span>
+                                    <div class="speedy-3d-unit">
+                                        <div id="customerLiveTimerSecs" class="speedy-3d-tile">00</div>
+                                        <span class="speedy-3d-label">SEC</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Live Bill Accumulator -->
+                            <div class="bg-white/5 border border-white/10 rounded-xl p-3 flex items-center justify-around">
+                                <div>
+                                    <span class="text-[10px] text-slate-400 uppercase block font-semibold">चालू बिल (Live Bill)</span>
+                                    <span class="text-2xl font-black text-white" id="customerLiveWorkAmount">₹६०</span>
+                                </div>
+                                <div class="border-l border-white/10 pl-4 text-left">
+                                    <span class="text-[10px] text-slate-400 uppercase block font-semibold">दर (Pricing Rate)</span>
+                                    <span class="text-xs font-bold text-slate-200 block">₹३ / मिनिट</span>
+                                    <span class="text-[10px] text-emerald-400 block">(बेस फेअर ₹६०, पहिली २० मि.)</span>
+                                </div>
+                            </div>
+
+                            <!-- Material Cost Breakdown Box -->
+                            <div id="customerMaterialBreakdownBox" class="hidden bg-white/10 border border-amber-400/30 rounded-xl p-3 text-left space-y-1.5 text-xs text-slate-100">
+                                <div class="flex justify-between items-center text-amber-300 font-bold border-b border-white/10 pb-1">
+                                    <span>🛍️ साहित्य/मटेरियल खर्च:</span>
+                                    <span id="customerMaterialCostDisplay" class="text-sm font-black text-amber-300">₹0</span>
+                                </div>
+                                <div class="text-[11px] text-slate-200 flex items-center justify-between">
+                                    <span>वस्तू: <strong id="customerMaterialItemsDisplay" class="text-white">-</strong></span>
+                                    <button type="button" id="customerMaterialReceiptBtn" onclick="openCustomerReceiptModal()" class="hidden bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-[10px] px-2.5 py-1 rounded-lg transition shadow">
+                                        🧾 पावती पहा (Receipt)
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Paused Alert Banner -->
+                            <div id="customerWorkPausedBanner" class="hidden bg-amber-500/20 border border-amber-500/40 text-amber-200 text-xs font-bold p-2.5 rounded-xl flex items-center justify-center gap-2">
+                                <i class="fa-solid fa-pause text-amber-400"></i>
+                                <span>सामान आणण्यासाठी काम पॉज आहे (या वेळेचे पैसे पडणार नाहीत)</span>
+                            </div>
+                        </div>
+
                         <!-- Family Safety Share Card (Right Side - Live Booking Status) -->
                         <div id="familySafetyShareCard" class="hidden rounded-2xl border border-blue-200/90 bg-gradient-to-br from-blue-50/70 via-white to-slate-50 p-4 shadow-sm space-y-3 transition">
                             <div class="flex items-center justify-between gap-2 border-b border-blue-100 pb-2.5">
@@ -772,74 +978,6 @@
                         </div>
 
                         <!-- 4-Step Order Tracker -->
-                                                <!-- Work Start QR & PIN Card (When Worker Arrives at Location) -->
-                        <div id="customerWorkStartQrCard" class="hidden rounded-2xl bg-gradient-to-br from-indigo-900 to-slate-900 text-white p-4 shadow-lg border border-indigo-500/30 text-center space-y-3">
-                            <div class="flex items-center justify-between border-b border-indigo-700/50 pb-2">
-                                <span class="text-xs font-black text-indigo-300 uppercase tracking-wider flex items-center gap-1.5">
-                                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span> 📍 कामगार पत्त्यावर पोहोचला आहे!
-                                </span>
-                                <span class="bg-indigo-600/60 text-indigo-100 text-[10px] font-bold px-2 py-0.5 rounded-full">Start QR</span>
-                            </div>
-                            <p class="text-xs text-indigo-100">काम सुरू करण्यासाठी खालील QR कोड कामगाराला स्कॅन करू द्या:</p>
-                            <div class="bg-white p-3 rounded-2xl inline-block shadow-inner mx-auto">
-                                <div id="customerWorkStartQrContainer" class="flex items-center justify-center min-w-[160px] min-h-[160px]"></div>
-                            </div>
-                            <div class="bg-white/10 rounded-xl p-2.5 backdrop-blur-xs">
-                                <span class="text-[11px] text-indigo-200 block">किंवा कामगाराला हा ४-अंकी स्टार्ट पिन सांगा:</span>
-                                <span id="customerStartOtpDisplay" class="text-2xl font-black font-mono tracking-widest text-emerald-400 block mt-0.5">----</span>
-                            </div>
-                            <p class="text-[10px] text-slate-300">स्कॅन होताच टायमर सुरू होईल आणि मिनिटांचे बिलिंग (₹३/मि.) चालू होईल.</p>
-                        </div>
-
-                        <!-- Live Work Meter & Timer Card (When Work is In Progress) -->
-                        <div id="customerLiveWorkMeterCard" class="hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white p-4 shadow-xl border border-emerald-500/30 text-center space-y-3">
-                            <div class="flex items-center justify-between border-b border-white/10 pb-2">
-                                <span class="text-xs font-black text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
-                                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                                    <span id="customerMeterStatusText">🟢 काम चालू आहे (Live Work)</span>
-                                </span>
-                                <span class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-black px-2.5 py-0.5 rounded-full">₹३ / मिनिट</span>
-                            </div>
-
-                            <!-- Running Digital Timer -->
-                            <div class="py-1">
-                                <span class="text-[11px] text-slate-400 font-bold uppercase tracking-wider block">कामाची वेळ (TIME ELAPSED)</span>
-                                <div id="customerLiveWorkTimer" class="text-3xl sm:text-4xl font-black font-mono tracking-widest text-emerald-400 drop-shadow-sm my-1">00:00:00</div>
-                            </div>
-
-                            <!-- Live Bill Accumulator -->
-                            <div class="bg-white/5 border border-white/10 rounded-xl p-3 flex items-center justify-around">
-                                <div>
-                                    <span class="text-[10px] text-slate-400 uppercase block font-semibold">चालू बिल (Live Bill)</span>
-                                    <span class="text-2xl font-black text-white" id="customerLiveWorkAmount">₹६०</span>
-                                </div>
-                                <div class="border-l border-white/10 pl-4 text-left">
-                                    <span class="text-[10px] text-slate-400 uppercase block font-semibold">दर (Pricing Rate)</span>
-                                    <span class="text-xs font-bold text-slate-200 block">₹३ / मिनिट</span>
-                                    <span class="text-[10px] text-emerald-400 block">(बेस फेअर ₹६०, पहिली २० मि.)</span>
-                                </div>
-                            </div>
-
-                            <!-- Material Cost Breakdown Box -->
-                            <div id="customerMaterialBreakdownBox" class="hidden bg-white/10 border border-amber-400/30 rounded-xl p-3 text-left space-y-1.5 text-xs text-slate-100">
-                                <div class="flex justify-between items-center text-amber-300 font-bold border-b border-white/10 pb-1">
-                                    <span>🛍️ साहित्य/मटेरियल खर्च:</span>
-                                    <span id="customerMaterialCostDisplay" class="text-sm font-black text-amber-300">₹0</span>
-                                </div>
-                                <div class="text-[11px] text-slate-200 flex items-center justify-between">
-                                    <span>वस्तू: <strong id="customerMaterialItemsDisplay" class="text-white">-</strong></span>
-                                    <button type="button" id="customerMaterialReceiptBtn" onclick="openCustomerReceiptModal()" class="hidden bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-[10px] px-2.5 py-1 rounded-lg transition shadow">
-                                        🧾 पावती पहा (Receipt)
-                                    </button>
-                                </div>
-                            </div>
-
-                            <!-- Paused Alert Banner -->
-                            <div id="customerWorkPausedBanner" class="hidden bg-amber-500/20 border border-amber-500/40 text-amber-200 text-xs font-bold p-2.5 rounded-xl flex items-center justify-center gap-2">
-                                <i class="fa-solid fa-pause text-amber-400"></i>
-                                <span>सामान आणण्यासाठी काम पॉज आहे (या वेळेचे पैसे पडणार नाहीत)</span>
-                            </div>
-                        </div>
 
 <div id="stepsTrackerContainer" class="space-y-4 pt-2">
                             <div class="flex items-start gap-3">
@@ -1082,7 +1220,7 @@
                 </div>
 
                 <!-- Mobile Live Work Meter Card -->
-                <div id="apkLiveWorkMeterCard" class="hidden rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-indigo-950 text-white p-4 shadow-xl border border-emerald-500/30 text-center space-y-3">
+                <div id="apkLiveWorkMeterCard" class="hidden speedy-3d-meter-card rounded-2xl text-white p-4 border border-emerald-500/30 text-center space-y-3">
                     <div class="flex items-center justify-between border-b border-white/10 pb-2">
                         <span class="text-xs font-black text-emerald-400 uppercase tracking-wider flex items-center gap-1.5">
                             <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
@@ -1091,10 +1229,31 @@
                         <span class="bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[10px] font-black px-2.5 py-0.5 rounded-full">₹३ / मिनिट</span>
                     </div>
 
-                    <!-- Running Digital Timer -->
+                    <!-- Synced Start Time & Current Clock Strip -->
+                    <div class="flex items-center justify-between gap-2 text-[10px] bg-white/5 border border-white/10 rounded-xl px-2.5 py-1.5 text-slate-300">
+                        <span>🕒 चालू वेळ: <strong id="apkCurrentClockNow" class="text-white font-mono">--:--:--</strong></span>
+                        <span>▶️ सुरू: <strong id="apkWorkStartedAtText" class="text-emerald-300 font-mono">--:--</strong></span>
+                    </div>
+
+                    <!-- Running 3D Animated Digital Timer -->
                     <div class="py-1">
-                        <span class="text-[11px] text-slate-400 font-bold uppercase tracking-wider block">कामाची वेळ (TIME ELAPSED)</span>
-                        <div id="apkLiveWorkTimer" class="text-3xl font-black font-mono tracking-widest text-emerald-400 drop-shadow-sm my-1">00:00:00</div>
+                        <span class="text-[10px] text-slate-400 font-bold uppercase tracking-widest block mb-1">कामाची वेळ (LIVE 3D TIMER)</span>
+                        <div id="apkLiveWorkTimer" class="speedy-3d-clock-stage">
+                            <div class="speedy-3d-unit">
+                                <div id="apkLiveTimerHrs" class="speedy-3d-tile">00</div>
+                                <span class="speedy-3d-label">HR</span>
+                            </div>
+                            <span class="speedy-3d-colon" data-3d-colon="apk">:</span>
+                            <div class="speedy-3d-unit">
+                                <div id="apkLiveTimerMins" class="speedy-3d-tile">00</div>
+                                <span class="speedy-3d-label">MIN</span>
+                            </div>
+                            <span class="speedy-3d-colon" data-3d-colon="apk">:</span>
+                            <div class="speedy-3d-unit">
+                                <div id="apkLiveTimerSecs" class="speedy-3d-tile">00</div>
+                                <span class="speedy-3d-label">SEC</span>
+                            </div>
+                        </div>
                     </div>
 
                     <!-- Live Bill Accumulator -->
