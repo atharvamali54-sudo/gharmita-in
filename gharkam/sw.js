@@ -1,9 +1,9 @@
 // =========================================================
 // SpeedyHome Progressive Web App (PWA) Service Worker
-// Cache Version: speedyhome-pwa-v78
+// Cache Version: speedyhome-pwa-v79
 // =========================================================
 
-const CACHE_NAME = 'speedyhome-pwa-v78';
+const CACHE_NAME = 'speedyhome-pwa-v79';
 
 const STATIC_ASSETS = [
     './',

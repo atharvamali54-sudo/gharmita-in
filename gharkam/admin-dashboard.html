@@ -201,41 +201,152 @@
     <!-- =========================================================
          Protected Dashboard Container (Hidden until verified)
          ========================================================= -->
-    <div id="adminMainDashboard" class="hidden">
+    <div id="adminMainDashboard" class="hidden min-h-screen bg-slate-100">
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="adminSidebarBackdrop" onclick="toggleAdminSidebar(false)" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-40 hidden lg:hidden"></div>
 
     <!-- =========================================================
-         2. Main Super Admin Header & Navigation
+         LEFT SIDEBAR NAVIGATION (Easy Operations for Owner & Staff)
          ========================================================= -->
-    <header class="bg-slate-900 text-white sticky top-0 z-40 shadow-lg border-b border-slate-800">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-                <div class="flex items-center gap-2 text-xl font-black tracking-tight text-white">
-                    <span class="bg-blue-600 text-white p-2 rounded-xl text-base flex items-center justify-center shadow-md">🏠 SH</span>
-                    <span>SPEEDYHOME<span class="text-blue-400 text-sm ml-1 font-bold">ADMIN</span></span>
+    <aside id="adminSidebar" class="fixed inset-y-0 left-0 z-50 w-64 bg-slate-900 text-slate-200 flex flex-col border-r border-slate-800 transform -translate-x-full lg:translate-x-0 transition-transform duration-200 shadow-2xl">
+        <!-- Brand & Office Branch Selector -->
+        <div class="p-4 border-b border-slate-800 space-y-3">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <span class="w-9 h-9 rounded-xl bg-blue-600 text-white font-black text-sm flex items-center justify-center shadow-md">SH</span>
+                    <div>
+                        <span class="font-black text-sm text-white tracking-tight block leading-none">SPEEDYHOME</span>
+                        <span class="text-[10px] font-bold text-blue-400 tracking-wider uppercase">Operations HQ</span>
+                    </div>
                 </div>
-                <span class="hidden sm:inline-flex bg-blue-500/20 text-blue-300 border border-blue-400/30 text-[11px] font-bold px-2.5 py-0.5 rounded-full items-center gap-1.5">
-                    <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Pune Live Server
-                </span>
+                <button type="button" onclick="toggleAdminSidebar(false)" class="lg:hidden w-7 h-7 rounded-lg bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center text-xs">✕</button>
             </div>
 
-            <div class="flex items-center gap-2">
-                <button onclick="showPwaInstallModal()" class="pwa-install-btn bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs py-2 px-3 rounded-xl transition shadow flex items-center gap-1.5">
-                    <i class="fa-solid fa-download"></i> <span>Install App</span>
-                </button>
-                <span class="text-xs text-slate-400 hidden md:inline">लॉगिन: <strong class="text-white">Owner Admin</strong></span>
-                <button onclick="lockAdminDashboard()" class="bg-slate-800 hover:bg-slate-700 text-rose-300 hover:text-rose-200 border border-slate-700 text-xs font-bold py-2 px-3 rounded-xl transition flex items-center gap-1.5 shadow-sm">
-                    <i class="fa-solid fa-arrow-right-from-bracket"></i> लॉगआउट
-                </button>
+            <!-- Multi-Office Branch Switcher (For Future Office Expansion) -->
+            <div>
+                <label class="block text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1">Active Office / Branch</label>
+                <select id="adminBranchSelect" onchange="handleAdminBranchChange(this.value)" class="w-full bg-slate-800 border border-slate-700 text-white text-xs font-bold py-2 px-2.5 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 cursor-pointer">
+                    <option value="ALL">🏢 All Offices (HQ)</option>
+                    <option value="PUNE_MAIN">📍 Pune Main Office</option>
+                    <option value="PCMC">📍 Pimpri-Chinchwad Branch</option>
+                    <option value="HINJAWADI">📍 Hinjawadi IT Hub</option>
+                    <option value="EAST_PUNE">📍 Kharadi / Viman Nagar</option>
+                </select>
             </div>
         </div>
-    </header>
+
+        <!-- Categorized Left Menu -->
+        <nav class="flex-1 overflow-y-auto p-3 space-y-5">
+            <div>
+                <p class="px-3 text-[10px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">Overview</p>
+                <button type="button" onclick="switchTab('overviewTab')" id="tabBtnOverview" class="tab-btn w-full px-3 py-2.5 rounded-xl font-bold text-xs bg-blue-600 text-white shadow-sm flex items-center justify-between transition">
+                    <span class="flex items-center gap-2.5"><i class="fa-solid fa-chart-pie w-4 text-center"></i> डॅशबोर्ड (Overview)</span>
+                </button>
+            </div>
+
+            <div class="space-y-1">
+                <p class="px-3 text-[10px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">Daily Operations</p>
+                <button type="button" onclick="switchTab('ordersTab')" id="tabBtnOrders" class="tab-btn w-full px-3 py-2.5 rounded-xl font-bold text-xs text-slate-300 hover:bg-slate-800 hover:text-white flex items-center justify-between transition">
+                    <span class="flex items-center gap-2.5"><i class="fa-solid fa-boxes-stacked w-4 text-center text-blue-400"></i> सर्व ऑर्डर्स</span>
+                    <span id="tabBadgeOrders" class="bg-slate-800 text-slate-200 text-[10px] font-black px-2 py-0.5 rounded-full border border-slate-700">0</span>
+                </button>
+                <button type="button" onclick="switchTab('workersTab')" id="tabBtnWorkers" class="tab-btn w-full px-3 py-2.5 rounded-xl font-bold text-xs text-slate-300 hover:bg-slate-800 hover:text-white flex items-center justify-between transition">
+                    <span class="flex items-center gap-2.5"><i class="fa-solid fa-helmet-safety w-4 text-center text-amber-400"></i> कामगार व KYC</span>
+                    <span id="tabBadgeWorkers" class="bg-slate-800 text-slate-200 text-[10px] font-black px-2 py-0.5 rounded-full border border-slate-700">0</span>
+                </button>
+                <button type="button" onclick="switchTab('customersTab')" id="tabBtnCustomers" class="tab-btn w-full px-3 py-2.5 rounded-xl font-bold text-xs text-slate-300 hover:bg-slate-800 hover:text-white flex items-center justify-between transition">
+                    <span class="flex items-center gap-2.5"><i class="fa-solid fa-wallet w-4 text-center text-emerald-400"></i> ग्राहक वॉलेट</span>
+                    <span id="tabBadgeCustomers" class="bg-slate-800 text-slate-200 text-[10px] font-black px-2 py-0.5 rounded-full border border-slate-700">0</span>
+                </button>
+                <button type="button" onclick="switchTab('reviewsTab')" id="tabBtnReviews" class="tab-btn w-full px-3 py-2.5 rounded-xl font-bold text-xs text-slate-300 hover:bg-slate-800 hover:text-white flex items-center justify-between transition">
+                    <span class="flex items-center gap-2.5"><i class="fa-solid fa-comments w-4 text-center text-rose-400"></i> रेटिंग्स व तक्रारी</span>
+                    <span id="tabBadgeReviews" class="bg-slate-800 text-slate-200 text-[10px] font-black px-2 py-0.5 rounded-full border border-slate-700">0</span>
+                </button>
+                <button type="button" onclick="switchTab('societyTab')" id="tabBtnSociety" class="tab-btn w-full px-3 py-2.5 rounded-xl font-bold text-xs text-slate-300 hover:bg-slate-800 hover:text-white flex items-center justify-between transition">
+                    <span class="flex items-center gap-2.5"><i class="fa-solid fa-building-user w-4 text-center text-indigo-400"></i> सोसायटी पास अर्ज</span>
+                    <span id="tabBadgeSociety" class="bg-slate-800 text-slate-200 text-[10px] font-black px-2 py-0.5 rounded-full border border-slate-700">0</span>
+                </button>
+            </div>
+
+            <div class="space-y-1">
+                <p class="px-3 text-[10px] font-extrabold text-slate-500 uppercase tracking-widest mb-1.5">System &amp; Growth</p>
+                <button type="button" onclick="switchTab('pushTab')" id="tabBtnPush" class="tab-btn w-full px-3 py-2.5 rounded-xl font-bold text-xs text-slate-300 hover:bg-slate-800 hover:text-white flex items-center justify-between transition">
+                    <span class="flex items-center gap-2.5"><i class="fa-solid fa-bullhorn w-4 text-center text-amber-400"></i> पुश ब्रॉडकास्ट</span>
+                </button>
+                <button type="button" onclick="switchTab('settingsTab')" id="tabBtnSettings" class="tab-btn w-full px-3 py-2.5 rounded-xl font-bold text-xs text-slate-300 hover:bg-slate-800 hover:text-white flex items-center justify-between transition">
+                    <span class="flex items-center gap-2.5"><i class="fa-solid fa-gear w-4 text-center text-slate-400"></i> ॲडमिन सेटिंग्ज</span>
+                </button>
+            </div>
+        </nav>
+
+        <!-- Sidebar Bottom Staff Profile & Logout -->
+        <div class="p-3.5 border-t border-slate-800 bg-slate-950/50 space-y-2.5">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-full bg-blue-600 text-white font-black text-xs flex items-center justify-center shrink-0">OA</div>
+                <div class="min-w-0 flex-1">
+                    <strong class="text-xs font-bold text-white block truncate">Owner / Staff Admin</strong>
+                    <span id="adminActiveBranchLabel" class="text-[10px] text-emerald-400 font-semibold block truncate">● Pune Live Server</span>
+                </div>
+            </div>
+            <button type="button" onclick="lockAdminDashboard()" class="w-full bg-slate-800 hover:bg-rose-600/20 text-rose-300 hover:text-rose-200 border border-slate-700 text-xs font-bold py-2 px-3 rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-arrow-right-from-bracket"></i> लॉगआउट (Logout)
+            </button>
+        </div>
+    </aside>
 
     <!-- =========================================================
-         3. Admin Dashboard Body
+         RIGHT WORKSPACE (Top Bar + Active Tab Content)
          ========================================================= -->
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+    <div class="lg:pl-64 min-h-screen flex flex-col">
+        <header class="bg-white/95 backdrop-blur-md sticky top-0 z-30 border-b border-slate-200 px-4 sm:px-6 h-16 flex items-center justify-between gap-3 shadow-2xs">
+            <div class="flex items-center gap-3 min-w-0">
+                <button type="button" onclick="toggleAdminSidebar(true)" class="lg:hidden w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-sm cursor-pointer">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+                <div class="min-w-0">
+                    <h1 id="adminCurrentPageTitle" class="text-sm sm:text-base font-black text-slate-900 truncate">📊 डॅशबोर्ड ओव्हरव्ह्यू (Overview)</h1>
+                    <p class="text-[10px] text-slate-500 hidden sm:block">SpeedyHome Enterprise Operations Control</p>
+                </div>
+            </div>
 
-        <!-- KPI Cards Grid -->
+            <div class="flex items-center gap-2 shrink-0">
+                <span class="hidden md:inline-flex bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold px-2.5 py-1 rounded-full items-center gap-1.5">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Live Sync
+                </span>
+                <button onclick="showPwaInstallModal()" class="pwa-install-btn bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2 px-3 rounded-xl transition shadow-xs flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-download"></i> <span class="hidden sm:inline">Install App</span>
+                </button>
+            </div>
+        </header>
+
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+        <!-- =====================================================
+             TAB 0: Overview (KPIs + Quick Actions + Chart)
+             ===================================================== -->
+        <div id="overviewTab" class="tab-content space-y-5">
+            <!-- Employee Quick-Jump Cards -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <button type="button" onclick="switchTab('ordersTab')" class="bg-white hover:border-blue-400 border border-slate-200 rounded-2xl p-3 text-left shadow-2xs transition flex items-center gap-2.5 cursor-pointer">
+                    <span class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-sm shrink-0"><i class="fa-solid fa-boxes-stacked"></i></span>
+                    <div class="min-w-0"><strong class="text-xs font-black text-slate-900 block truncate">Manage Orders</strong><span class="text-[10px] text-slate-500">ऑर्डर्स पहा</span></div>
+                </button>
+                <button type="button" onclick="switchTab('workersTab')" class="bg-white hover:border-amber-400 border border-slate-200 rounded-2xl p-3 text-left shadow-2xs transition flex items-center gap-2.5 cursor-pointer">
+                    <span class="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-sm shrink-0"><i class="fa-solid fa-user-check"></i></span>
+                    <div class="min-w-0"><strong class="text-xs font-black text-slate-900 block truncate">Workers &amp; KYC</strong><span class="text-[10px] text-slate-500">मंजुरी / पेमेंट</span></div>
+                </button>
+                <button type="button" onclick="switchTab('customersTab')" class="bg-white hover:border-emerald-400 border border-slate-200 rounded-2xl p-3 text-left shadow-2xs transition flex items-center gap-2.5 cursor-pointer">
+                    <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-sm shrink-0"><i class="fa-solid fa-wallet"></i></span>
+                    <div class="min-w-0"><strong class="text-xs font-black text-slate-900 block truncate">Customer Wallet</strong><span class="text-[10px] text-slate-500">पैसे जमा करा</span></div>
+                </button>
+                <button type="button" onclick="switchTab('pushTab')" class="bg-white hover:border-indigo-400 border border-slate-200 rounded-2xl p-3 text-left shadow-2xs transition flex items-center gap-2.5 cursor-pointer">
+                    <span class="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-sm shrink-0"><i class="fa-solid fa-bullhorn"></i></span>
+                    <div class="min-w-0"><strong class="text-xs font-black text-slate-900 block truncate">Send Broadcast</strong><span class="text-[10px] text-slate-500">नोटिफिकेशन पाठवा</span></div>
+                </button>
+            </div>
+
+            <!-- KPI Cards Grid -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             
             <!-- Card 1: Today's Orders -->
@@ -343,36 +454,12 @@
                 <canvas id="adminWeeklyChart"></canvas>
             </div>
         </div>
-
-        <!-- Tabs Navigation -->
-        <div class="flex items-center gap-2 border-b border-slate-200 pb-2 overflow-x-auto">
-            <button onclick="switchTab('ordersTab')" id="tabBtnOrders" class="tab-btn px-4 py-2.5 rounded-xl font-bold text-xs bg-blue-600 text-white shadow-sm flex items-center gap-2 transition whitespace-nowrap">
-                <i class="fa-solid fa-boxes-stacked"></i> सर्व ऑर्डर्स (<span id="tabBadgeOrders">0</span>)
-            </button>
-            <button onclick="switchTab('workersTab')" id="tabBtnWorkers" class="tab-btn px-4 py-2.5 rounded-xl font-bold text-xs bg-white hover:bg-slate-200 text-slate-700 border border-slate-200 shadow-sm flex items-center gap-2 transition whitespace-nowrap">
-                <i class="fa-solid fa-helmet-safety"></i> कामगार व्यवस्थापन (<span id="tabBadgeWorkers">0</span>)
-            </button>
-            <button onclick="switchTab('customersTab')" id="tabBtnCustomers" class="tab-btn px-4 py-2.5 rounded-xl font-bold text-xs bg-white hover:bg-slate-200 text-slate-700 border border-slate-200 shadow-sm flex items-center gap-2 transition whitespace-nowrap">
-                <i class="fa-solid fa-wallet text-emerald-600"></i> ग्राहक वॉलेट (<span id="tabBadgeCustomers">0</span>)
-            </button>
-            <button onclick="switchTab('reviewsTab')" id="tabBtnReviews" class="tab-btn px-4 py-2.5 rounded-xl font-bold text-xs bg-white hover:bg-slate-200 text-slate-700 border border-slate-200 shadow-sm flex items-center gap-2 transition whitespace-nowrap">
-                <i class="fa-solid fa-comments"></i> ग्राहक रेटिंग्स व तक्रारी (<span id="tabBadgeReviews">0</span>)
-            </button>
-            <button onclick="switchTab('societyTab')" id="tabBtnSociety" class="tab-btn px-4 py-2.5 rounded-xl font-bold text-xs bg-white hover:bg-slate-200 text-slate-700 border border-slate-200 shadow-sm flex items-center gap-2 transition whitespace-nowrap">
-                <i class="fa-solid fa-building-user text-indigo-600"></i> सोसायटी पास अर्ज (<span id="tabBadgeSociety">0</span>)
-            </button>
-            <button onclick="switchTab('settingsTab')" id="tabBtnSettings" class="tab-btn px-4 py-2.5 rounded-xl font-bold text-xs bg-white hover:bg-slate-200 text-slate-700 border border-slate-200 shadow-sm flex items-center gap-2 transition whitespace-nowrap">
-                <i class="fa-solid fa-gear"></i> ॲडमिन सेटिंग्ज
-            </button>
-            <button onclick="switchTab('pushTab')" id="tabBtnPush" class="tab-btn px-4 py-2.5 rounded-xl font-bold text-xs bg-white hover:bg-slate-200 text-slate-700 border border-slate-200 shadow-sm flex items-center gap-2 transition whitespace-nowrap">
-                <i class="fa-solid fa-bullhorn text-amber-500"></i> पुश ब्रॉडकास्ट (Push)
-            </button>
         </div>
 
         <!-- =====================================================
              TAB 1: All Orders Management
              ===================================================== -->
-        <div id="ordersTab" class="tab-content space-y-4">
+        <div id="ordersTab" class="tab-content hidden space-y-4">
             <!-- Emergency SOS Alert Banner (Visible when any order is pending > 2 minutes) -->
             <div id="adminSosAlertBanner" class="hidden p-3.5 bg-gradient-to-r from-rose-600 via-red-600 to-amber-600 text-white rounded-2xl shadow-md flex flex-wrap items-center justify-between gap-3 animate-pulse">
                 <!-- Rendered dynamically by updateSosAlertBanner() in admin.js -->
@@ -974,6 +1061,7 @@
         </div>
 
     </main>
+    </div><!-- /Right Workspace -->
 
     <!-- =========================================================
          4. Order Details / Admin Modal
@@ -1548,7 +1636,7 @@
 
     <script src="js/ui-3d.js?v=1"></script>
     <script src="js/firebase.js"></script>
-    <script src="js/admin.js?v=68"></script>
+    <script src="js/admin.js?v=79"></script>
     <script src="js/pwa.js?v=68"></script>
 </body>
 </html>

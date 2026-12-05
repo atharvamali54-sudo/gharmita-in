@@ -945,16 +945,63 @@ function saveAdminAiBotSettings() {
 
 // --- 2. Tab Navigation ---
 
+function toggleAdminSidebar(forceOpen) {
+    const sb = document.getElementById('adminSidebar');
+    const bd = document.getElementById('adminSidebarBackdrop');
+    if (!sb) return;
+    const isClosed = sb.classList.contains('-translate-x-full');
+    const shouldOpen = (typeof forceOpen === 'boolean') ? forceOpen : isClosed;
+    if (shouldOpen) {
+        sb.classList.remove('-translate-x-full');
+        if (bd) bd.classList.remove('hidden');
+    } else {
+        sb.classList.add('-translate-x-full');
+        if (bd) bd.classList.add('hidden');
+    }
+}
+window.toggleAdminSidebar = toggleAdminSidebar;
+
+function handleAdminBranchChange(branchCode) {
+    try { localStorage.setItem('speedy_admin_branch', branchCode || 'ALL'); } catch (e) {}
+    const lbl = document.getElementById('adminActiveBranchLabel');
+    const map = {
+        'ALL': '● All Offices (HQ)',
+        'PUNE_MAIN': '● Pune Main Office',
+        'PCMC': '● PCMC Branch',
+        'HINJAWADI': '● Hinjawadi Hub',
+        'EAST_PUNE': '● Kharadi / Viman Nagar'
+    };
+    if (lbl) lbl.innerText = map[branchCode] || '● Pune Live Server';
+    if (typeof window.showSpeedyToast === 'function') {
+        window.showSpeedyToast('🏢 ऑफिस शाखा बदलली: ' + (map[branchCode] || branchCode), 'info');
+    }
+}
+window.handleAdminBranchChange = handleAdminBranchChange;
+
 function switchTab(tabId) {
     document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
     document.querySelectorAll('.tab-btn').forEach(el => {
-        el.className = "tab-btn px-4 py-2.5 rounded-xl font-bold text-xs bg-white hover:bg-slate-200 text-slate-700 border border-slate-200 shadow-sm flex items-center gap-2 transition whitespace-nowrap";
+        el.className = "tab-btn w-full px-3 py-2.5 rounded-xl font-bold text-xs text-slate-300 hover:bg-slate-800 hover:text-white flex items-center justify-between transition";
     });
 
     const activeContent = document.getElementById(tabId);
     if (activeContent) activeContent.classList.remove('hidden');
 
-    let activeBtnId = 'tabBtnOrders';
+    const titleMap = {
+        'overviewTab': '📊 डॅशबोर्ड ओव्हरव्ह्यू (Overview)',
+        'ordersTab': '📦 सर्व ऑर्डर्स (Live Orders)',
+        'workersTab': '👷 कामगार व KYC व्यवस्थापन',
+        'customersTab': '💳 ग्राहक वॉलेट व्यवस्थापन',
+        'reviewsTab': '⭐ ग्राहक रेटिंग्स व तक्रारी',
+        'societyTab': '🏢 सोसायटी पास अर्ज',
+        'settingsTab': '⚙️ ॲडमिन सेटिंग्ज',
+        'pushTab': '📢 पुश ब्रॉडकास्ट (Notifications)'
+    };
+    const pageTitleEl = document.getElementById('adminCurrentPageTitle');
+    if (pageTitleEl && titleMap[tabId]) pageTitleEl.innerText = titleMap[tabId];
+
+    let activeBtnId = 'tabBtnOverview';
+    if (tabId === 'ordersTab') activeBtnId = 'tabBtnOrders';
     if (tabId === 'workersTab') activeBtnId = 'tabBtnWorkers';
     if (tabId === 'customersTab') {
         activeBtnId = 'tabBtnCustomers';
@@ -971,11 +1018,14 @@ function switchTab(tabId) {
 
     const activeBtn = document.getElementById(activeBtnId);
     if (activeBtn) {
-        activeBtn.className = "tab-btn px-4 py-2.5 rounded-xl font-bold text-xs bg-blue-600 text-white shadow-sm flex items-center gap-2 transition whitespace-nowrap";
+        activeBtn.className = "tab-btn w-full px-3 py-2.5 rounded-xl font-bold text-xs bg-blue-600 text-white shadow-sm flex items-center justify-between transition";
     }
 
     if (tabId === 'pushTab') {
         renderAdminPushBroadcastHistory();
+    }
+    if (window.innerWidth < 1024) {
+        toggleAdminSidebar(false);
     }
 }
 
