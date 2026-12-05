@@ -3503,6 +3503,13 @@ _Sent securely via SpeedyHome Family Safety Shield._`;
 
         function renderCustomerOrdersList(orders, searchedMobile) {
             window._customerOrdersCache = orders || {};
+            if (window.SpeedyHomeCallMasking && window.SpeedyHomeCallMasking.listenForIncomingCalls) {
+                Object.entries(window._customerOrdersCache).forEach(([oid, o]) => {
+                    if (o && ['Accepted', 'On The Way', 'Reached Location', 'In Progress'].includes(o.status)) {
+                        window.SpeedyHomeCallMasking.listenForIncomingCalls(oid, 'customer');
+                    }
+                });
+            }
             if (typeof populateApkBookAgainCard === 'function') {
                 populateApkBookAgainCard(window._customerOrdersCache);
             }

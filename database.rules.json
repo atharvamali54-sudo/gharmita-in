@@ -48,6 +48,10 @@
       ".read": true,
       ".write": true
     },
+    "calls": {
+      ".read": true,
+      ".write": true
+    },
     "orders": {
       ".indexOn": ["customerMobile", "status", "workerUid", "offerWorkerUid", "timestamp"],
       ".read": true,

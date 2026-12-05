@@ -201,7 +201,7 @@ const SpeedyHomeCallMasking = (function () {
         stopCallTimer();
         isMuted = false;
         if (iceListener && activeCallOrderId && typeof database !== 'undefined') {
-            database.ref(`calls/${activeCallOrderId}/candidates`).off('child_added', iceListener);
+            database.ref(`orders/${activeCallOrderId}/webrtcCall/candidates`).off('child_added', iceListener);
             iceListener = null;
         }
         if (pc) {
@@ -225,7 +225,7 @@ const SpeedyHomeCallMasking = (function () {
         cleanupPeer();
         if (updateDb && oid && typeof database !== 'undefined') {
             try {
-                await database.ref(`calls/${oid}`).update({
+                await database.ref(`orders/${oid}/webrtcCall`).update({
                     status: 'ended',
                     endedAt: firebase.database.ServerValue.TIMESTAMP
                 });
@@ -238,7 +238,7 @@ const SpeedyHomeCallMasking = (function () {
         cleanupPeer();
         if (oid && typeof database !== 'undefined') {
             try {
-                await database.ref(`calls/${oid}`).update({
+                await database.ref(`orders/${oid}/webrtcCall`).update({
                     status: 'rejected',
                     endedAt: firebase.database.ServerValue.TIMESTAMP
                 });
@@ -257,7 +257,7 @@ const SpeedyHomeCallMasking = (function () {
         };
         conn.onicecandidate = (event) => {
             if (event.candidate && typeof database !== 'undefined') {
-                database.ref(`calls/${orderId}/candidates`).push({
+                database.ref(`orders/${orderId}/webrtcCall/candidates`).push({
                     from: myRole,
                     candidate: event.candidate.toJSON()
                 });
@@ -311,7 +311,7 @@ const SpeedyHomeCallMasking = (function () {
         pc = createPeerConnection(orderId, callerRole);
         localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
 
-        const callRef = database.ref(`calls/${orderId}`);
+        const callRef = database.ref(`orders/${orderId}/webrtcCall`);
         await callRef.remove().catch(() => {});
 
         const offer = await pc.createOffer();
@@ -361,7 +361,7 @@ const SpeedyHomeCallMasking = (function () {
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
 
-        const callRef = database.ref(`calls/${orderId}`);
+        const callRef = database.ref(`orders/${orderId}/webrtcCall`);
         await callRef.update({
             status: 'answered',
             answer: { type: answer.type, sdp: answer.sdp },
@@ -381,11 +381,11 @@ const SpeedyHomeCallMasking = (function () {
         if (listeningOrderId === orderId && callRefListener) return;
 
         if (listeningOrderId && callRefListener) {
-            database.ref(`calls/${listeningOrderId}`).off('value', callRefListener);
+            database.ref(`orders/${listeningOrderId}/webrtcCall`).off('value', callRefListener);
         }
         listeningOrderId = orderId;
 
-        const callRef = database.ref(`calls/${orderId}`);
+        const callRef = database.ref(`orders/${orderId}/webrtcCall`);
         callRefListener = callRef.on('value', async (snap) => {
             const data = snap.val();
             if (!data) return;
