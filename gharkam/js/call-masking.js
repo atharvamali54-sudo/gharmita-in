@@ -429,6 +429,7 @@ const SpeedyHomeCallMasking = (function () {
     function listenForIncomingCalls(orderId, myRole) {
         if (!orderId || typeof database === 'undefined') return;
         requestCallPermissionsUpfront();
+        try { if (window.SpeedyHomeCallBridge && window.SpeedyHomeCallBridge.setActiveCallWatch) { window.SpeedyHomeCallBridge.setActiveCallWatch(String(orderId), String(myRole)); } } catch (e) {}
         if (listeningOrderId === orderId && callRefListener) return;
 
         if (listeningOrderId && callRefListener) {

@@ -3,6 +3,9 @@ package com.speedyhome.app;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.SharedPreferences;
+import android.provider.Settings;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -57,6 +60,8 @@ public class MainActivity extends Activity {
         progressBar = findViewById(R.id.progressBar);
 
         requestAppPermissions();
+        requestFullScreenIntentPermissionIfNeeded();
+        startCallBackgroundService();
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -335,7 +340,55 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void requestFullScreenIntentPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= 34) {
+            try {
+                NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                if (nm != null && !nm.canUseFullScreenIntent()) {
+                    SharedPreferences prefs = getSharedPreferences("speedy_call_prefs", MODE_PRIVATE);
+                    if (!prefs.getBoolean("asked_fsi_perm", false)) {
+                        prefs.edit().putBoolean("asked_fsi_perm", true).apply();
+                        new AlertDialog.Builder(MainActivity.this)
+                                .setTitle("पूर्ण-स्क्रीन कॉल परवानगी")
+                                .setMessage("WhatsApp सारखा थेट स्क्रीनवर कॉल दिसण्यासाठी कृपया पुढील स्क्रीनवर 'Allow' चालू करा.")
+                                .setPositiveButton("परवानगी द्या", (d, w) -> {
+                                    try {
+                                        Intent intent = new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                                                Uri.parse("package:" + getPackageName()));
+                                        startActivity(intent);
+                                    } catch (Exception ignored) {}
+                                })
+                                .setNegativeButton("नंतर", null)
+                                .show();
+                    }
+                }
+            } catch (Exception ignored) {}
+        }
+    }
+
+    private void startCallBackgroundService() {
+        try {
+            Intent svcIntent = new Intent(MainActivity.this, CallListenerService.class);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                startForegroundService(svcIntent);
+            } else {
+                startService(svcIntent);
+            }
+        } catch (Exception ignored) {}
+    }
+
     public class CallNotificationBridge {
+        @JavascriptInterface
+        public void setActiveCallWatch(final String orderId, final String role) {
+            try {
+                SharedPreferences prefs = getSharedPreferences("speedy_call_prefs", MODE_PRIVATE);
+                prefs.edit()
+                        .putString("active_order_id", orderId != null ? orderId : "")
+                        .putString("active_role", role != null ? role : "")
+                        .apply();
+                startCallBackgroundService();
+            } catch (Exception ignored) {}
+        }
         @JavascriptInterface
         public void showIncomingCallNotification(final String title, final String body, final String orderId) {
             runOnUiThread(() -> {
