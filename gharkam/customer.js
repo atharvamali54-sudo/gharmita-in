@@ -2746,6 +2746,22 @@ _Sent securely via SpeedyHome Family Safety Shield._`;
                 }
                 lastTrackedCustomerOrderStatus[orderId] = data.status;
 
+                if (prevStatus && prevStatus !== data.status) {
+                    const ordersModalEl = document.getElementById('myOrdersModal');
+                    const apkOrdersEl = document.getElementById('apkOrdersView');
+                    if ((ordersModalEl && !ordersModalEl.classList.contains('hidden')) || (apkOrdersEl && !apkOrdersEl.classList.contains('hidden'))) {
+                        if (typeof fetchCustomerOrders === 'function') fetchCustomerOrders();
+                    }
+                    if (data.status === 'Reached Location') {
+                        setTimeout(() => {
+                            const qrEl = document.getElementById('customerWorkStartQrCard');
+                            if (qrEl && !qrEl.classList.contains('hidden')) {
+                                try { qrEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) {}
+                            }
+                        }, 200);
+                    }
+                }
+
                 currentTrackedOrderData = data;
 
                 // Sync APK Live Status Card
@@ -3143,6 +3159,13 @@ _Sent securely via SpeedyHome Family Safety Shield._`;
             if (profMob && profMob.length >= 10) return profMob.replace(/\D/g, '').slice(-10);
 
             try {
+                const directMob = localStorage.getItem('gharmitra_customer_mobile') || localStorage.getItem('gharmitra_user_mobile');
+                if (directMob && directMob.replace(/\D/g, '').length >= 10) {
+                    return directMob.replace(/\D/g, '').slice(-10);
+                }
+            } catch(e) {}
+
+            try {
                 for (let i = 0; i < localStorage.length; i++) {
                     const key = localStorage.key(i);
                     if (key && (key.startsWith('gharmitra_user_customer_') || key.startsWith('gharmitra_user_') || key === 'current_user_session' || key === 'speedy_user_session')) {
@@ -3256,7 +3279,7 @@ _Sent securely via SpeedyHome Family Safety Shield._`;
                 Object.keys(all).forEach(key => {
                     const ord = all[key];
                     if (!ord) return;
-                    const ordMob = String(ord.customerMobile || '').replace(/\D/g, '').slice(-10);
+                    const ordMob = String(ord.customerMobile || ord.mobile || ord.customerPhone || '').replace(/\D/g, '').slice(-10);
                     if (ordMob === mobile) {
                         matchedOrders[key] = ord;
                     }
@@ -3306,10 +3329,12 @@ _Sent securely via SpeedyHome Family Safety Shield._`;
             const activeOrders = [];
             const pastOrders = [];
 
+            const ACTIVE_ORDER_STATUSES = ['Pending', 'Accepted', 'On The Way', 'Reached Location', 'In Progress'];
+
             // Sort newest first
             keys.sort((a, b) => (orders[b].timestamp || 0) - (orders[a].timestamp || 0)).forEach(orderId => {
                 const order = orders[orderId];
-                if (['Pending', 'Accepted', 'On The Way', 'In Progress'].includes(order.status)) {
+                if (ACTIVE_ORDER_STATUSES.includes(order.status)) {
                     activeOrders.push({ id: orderId, data: order });
                 } else {
                     pastOrders.push({ id: orderId, data: order });
@@ -3329,16 +3354,32 @@ _Sent securely via SpeedyHome Family Safety Shield._`;
 
                 activeOrders.forEach(({ id: orderId, data: order }) => {
                     let badgeClass = "bg-amber-100 text-amber-800 border-amber-300";
-                    let statusLabel = "Pending";
-                    if (order.status === 'Accepted' || order.status === 'On The Way' || order.status === 'In Progress') {
+                    let statusLabel = "Pending (कारागीर शोधत आहे)";
+                    if (order.status === 'Accepted') {
+                        badgeClass = "bg-blue-100 text-blue-800 border-blue-300";
+                        statusLabel = "Worker Accepted";
+                    } else if (order.status === 'On The Way') {
                         badgeClass = "bg-indigo-100 text-indigo-800 border-indigo-300";
-                        statusLabel = "On The Way";
+                        statusLabel = "On The Way (येत आहे)";
+                    } else if (order.status === 'Reached Location') {
+                        badgeClass = "bg-purple-100 text-purple-800 border-purple-300 animate-pulse";
+                        statusLabel = "कामगार पोहोचला (Scan QR / PIN)";
+                    } else if (order.status === 'In Progress') {
+                        badgeClass = "bg-emerald-100 text-emerald-800 border-emerald-300 animate-pulse";
+                        statusLabel = order.isWorkPaused ? "काम पॉज आहे" : "काम चालू आहे (In Progress)";
                     }
 
+                    const effectivePin = String(order.startOtp || '1234').trim();
+                    const startToken = `gharmitra:start:${orderId}:${effectivePin}`;
+                    const isReached = order.status === 'Reached Location';
+                    const isInProgress = order.status === 'In Progress';
+
                     const card = document.createElement('div');
-                    card.className = "bg-gradient-to-br from-white to-blue-50/40 border-2 border-blue-300 p-4 rounded-2xl space-y-3 text-xs shadow-sm hover:shadow-md transition";
+                    card.className = isReached
+                        ? "bg-gradient-to-br from-purple-50 via-white to-indigo-50 border-2 border-purple-400 p-4 rounded-2xl space-y-3 text-xs shadow-md"
+                        : "bg-gradient-to-br from-white to-blue-50/40 border-2 border-blue-300 p-4 rounded-2xl space-y-3 text-xs shadow-sm hover:shadow-md transition";
                     card.innerHTML = `
-                        <div class="flex items-center justify-between border-b pb-2 border-blue-100">
+                        <div class="flex items-center justify-between gap-2 border-b pb-2 ${isReached ? 'border-purple-200' : 'border-blue-100'}">
                             <span class="font-black text-slate-900 text-sm flex items-center gap-1.5">
                                 <i class="fa-solid fa-wrench text-blue-600"></i> ${escapeHtml(order.service || 'Service')}
                             </span>
@@ -3353,20 +3394,65 @@ _Sent securely via SpeedyHome Family Safety Shield._`;
                             <p><strong>Location:</strong> ${escapeHtml(order.area || '-')}</p>
                             ${order.workerName ? `<p class="col-span-2 text-indigo-700 font-bold"><i class="fa-solid fa-helmet-safety mr-1"></i> Worker: ${escapeHtml(order.workerName)}</p>` : ''}
                         </div>
-                        ${order.startOtp && order.status !== 'In Progress' ? `
+                        ${isReached ? `
+                            <div class="bg-gradient-to-br from-indigo-900 to-slate-900 text-white rounded-2xl p-3.5 text-center space-y-2.5 shadow-inner border border-indigo-400/40">
+                                <p class="text-[11px] font-bold text-indigo-100">📍 कामगार पोहोचला आहे — काम सुरू करण्यासाठी हा QR स्कॅन करू द्या किंवा हा ४-अंकी PIN सांगा:</p>
+                                <div class="bg-white p-2.5 rounded-xl inline-block mx-auto shadow">
+                                    <div class="order-qr-box flex items-center justify-center min-w-[140px] min-h-[140px]" data-qr-text="${escapeHtml(startToken)}"></div>
+                                </div>
+                                <div class="bg-white/10 rounded-xl p-2 flex items-center justify-between px-3">
+                                    <span class="text-[11px] font-bold text-indigo-200"><i class="fa-solid fa-key text-amber-300 mr-1"></i> Start PIN:</span>
+                                    <span class="font-mono font-black text-xl tracking-widest text-emerald-400">${escapeHtml(effectivePin)}</span>
+                                </div>
+                            </div>
+                        ` : !isInProgress ? `
                             <div class="bg-amber-50 border border-amber-200 rounded-xl p-2.5 flex items-center justify-between">
                                 <span class="text-[11px] font-bold text-amber-900"><i class="fa-solid fa-shield-halved text-amber-600 mr-1"></i> Start OTP PIN:</span>
-                                <span class="font-mono font-black text-sm tracking-widest bg-white px-2.5 py-1 rounded-lg border border-amber-300 text-amber-900">${order.startOtp}</span>
+                                <span class="font-mono font-black text-sm tracking-widest bg-white px-2.5 py-1 rounded-lg border border-amber-300 text-amber-900">${escapeHtml(effectivePin)}</span>
                             </div>
-                        ` : ''}
-                        <button onclick="trackSelectedOrder('${orderId}')" class="w-full bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:to-indigo-800 text-white font-extrabold py-2.5 px-4 rounded-xl text-xs shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
+                        ` : `
+                            <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-[11px] font-bold text-emerald-800 flex items-center justify-between">
+                                <span><i class="fa-solid fa-stopwatch mr-1"></i> काम सुरू झाले आहे (₹३/मि. मीटर चालू)</span>
+                            </div>
+                        `}
+                        <button type="button" onclick="trackSelectedOrder('${orderId}')" class="w-full bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-700 hover:to-indigo-800 text-white font-extrabold py-2.5 px-4 rounded-xl text-xs shadow-md transition flex items-center justify-center gap-2 cursor-pointer">
                             <i class="fa-solid fa-location-crosshairs text-amber-300"></i>
-                            <span>Live Tracking</span>
+                            <span>${isReached ? 'QR कोड व Live Status स्क्रीनवर पहा' : 'Live Tracking व स्टेटस पहा'}</span>
                         </button>
                     `;
                     if (container) container.appendChild(card);
                     if (desktopContainer) desktopContainer.appendChild(card.cloneNode(true));
                 });
+
+                // Render QR codes into every .order-qr-box (works in both Desktop Modal & APK List)
+                document.querySelectorAll('.order-qr-box').forEach((qrEl) => {
+                    const qrText = qrEl.getAttribute('data-qr-text');
+                    if (!qrText) return;
+                    qrEl.innerHTML = '';
+                    if (typeof QRCode !== 'undefined') {
+                        try {
+                            new QRCode(qrEl, {
+                                text: qrText,
+                                width: 140,
+                                height: 140,
+                                colorDark: "#0f172a",
+                                colorLight: "#ffffff",
+                                correctLevel: QRCode.CorrectLevel.M
+                            });
+                            return;
+                        } catch (e) {}
+                    }
+                    const img = document.createElement('img');
+                    img.src = `https://api.qrserver.com/v1/create-qr-code/?size=140x140&data=${encodeURIComponent(qrText)}`;
+                    img.alt = 'Work Start QR Code';
+                    img.className = 'w-36 h-36 mx-auto rounded-lg';
+                    qrEl.appendChild(img);
+                });
+
+                // Auto-attach live tracker to top active order if not already tracking
+                if (!currentOrderId && activeOrders[0] && typeof trackLiveStatus === 'function') {
+                    trackLiveStatus(activeOrders[0].id);
+                }
             }
 
             // 2. Render Past Orders (if any)
@@ -3384,7 +3470,7 @@ _Sent securely via SpeedyHome Family Safety Shield._`;
                     const isDisputed = (order.status === 'Payment Dispute' || order.isPaymentDisputed) && !order.isDisputeResolved && order.paymentStatus !== 'Paid';
                     const isCompleted = order.status === 'Completed';
                     let badgeClass = isCompleted ? "bg-emerald-50 text-emerald-700 border-emerald-200" : "bg-red-50 text-red-700 border-red-200";
-                    let statusText = isCompleted ? "Completed" : "Cancelled";
+                    let statusText = isCompleted ? "Completed" : (order.status === 'Cancelled' ? "Cancelled" : escapeHtml(order.status || "Cancelled"));
                     if (isDisputed) {
                         badgeClass = "bg-rose-100 text-rose-800 border-rose-300 font-black animate-pulse";
                         statusText = "Payment Due";
@@ -3443,11 +3529,14 @@ _Sent securely via SpeedyHome Family Safety Shield._`;
             customerNavTo('home');
             trackLiveStatus(orderId);
             setTimeout(() => {
-                const target = document.getElementById('customerLiveStatusColumn') || document.getElementById('liveStatusContainer') || document.getElementById('stepsTrackerContainer');
+                const qrCard = document.getElementById('customerWorkStartQrCard');
+                const target = (qrCard && !qrCard.classList.contains('hidden'))
+                    ? qrCard
+                    : (document.getElementById('customerLiveStatusColumn') || document.getElementById('liveStatusContainer') || document.getElementById('stepsTrackerContainer'));
                 if (target) {
                     target.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }
-            }, 300);
+            }, 350);
         }
 
         // Bottom Nav bar handler (Dedicated Full-Page Screens: Home, Bookings, Money, Profile)
@@ -3902,10 +3991,43 @@ function initCustomerOrderState() {
         }
     } catch (e) {}
 
+    const activeStatuses = ['Pending', 'Accepted', 'On The Way', 'Reached Location', 'In Progress'];
+
+    const findAndTrackLatestCustomerOrder = () => {
+        const loggedMob = typeof getLoggedInCustomerMobile === 'function' ? getLoggedInCustomerMobile() : '';
+        if (!loggedMob || loggedMob.length !== 10 || typeof database === 'undefined') {
+            setLiveStatusVisible(false);
+            return;
+        }
+        database.ref("orders").once("value").then((snap) => {
+            const all = snap.val() || {};
+            let bestId = null;
+            let bestTs = -1;
+            Object.keys(all).forEach((id) => {
+                const ord = all[id];
+                if (!ord || !activeStatuses.includes(ord.status)) return;
+                const ordMob = String(ord.customerMobile || ord.mobile || ord.customerPhone || '').replace(/\D/g, '').slice(-10);
+                if (ordMob === loggedMob) {
+                    const ts = Number(ord.timestamp || 0);
+                    if (ts >= bestTs) {
+                        bestTs = ts;
+                        bestId = id;
+                    }
+                }
+            });
+            if (bestId) {
+                trackLiveStatus(bestId);
+            } else {
+                setLiveStatusVisible(false);
+            }
+        }).catch(() => {
+            setLiveStatusVisible(false);
+        });
+    };
+
     if (savedOrderId && typeof database !== 'undefined') {
         database.ref("orders/" + savedOrderId).once("value").then((snapshot) => {
             const data = snapshot.val();
-            const activeStatuses = ['Pending', 'Accepted', 'On The Way', 'In Progress'];
             if (data && activeStatuses.includes(data.status)) {
                 trackLiveStatus(savedOrderId);
             } else {
@@ -3914,13 +4036,13 @@ function initCustomerOrderState() {
                         localStorage.removeItem('gharmitra_active_order_id');
                     }
                 } catch (e) {}
-                setLiveStatusVisible(false);
+                findAndTrackLatestCustomerOrder();
             }
         }).catch(() => {
-            setLiveStatusVisible(false);
+            findAndTrackLatestCustomerOrder();
         });
     } else {
-        setLiveStatusVisible(false);
+        findAndTrackLatestCustomerOrder();
     }
 }
 

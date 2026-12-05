@@ -2298,59 +2298,31 @@ function renderJobs() {
             </div>
             ${voiceHtml}
             ${photoHtml}
-            ${item.status === 'Accepted' ? `<div class="flex items-center justify-between text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-3 py-2 rounded-lg"><span>Mark On The Way within 15 minutes</span><span data-on-the-way-deadline="${item.onTheWayDeadline || orderNow()}">15:00 left to start</span></div>` : ''}
-             <div class="worker-live-card">
-                 <div class="flex items-center justify-between gap-3 mb-3">
-                     <span class="text-xs font-black tracking-[.12em] text-slate-900 flex items-center gap-2">
-                         <span class="live-dot"></span>
-                         🛵 LIVE GPS & ROUTE TRACKING
-                     </span>
-                     <span id="workerTripStatus" class="text-[10px] font-bold text-amber-600 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-200">Ready to start</span>
-                 </div>
-                 <div class="worker-live-map-shell">
-                     <span class="live-map-chip"><i class="fa-solid fa-motorcycle text-blue-600"></i> थेट रस्ता (Live Route)</span>
-                     <div id="workerTripMap" aria-label="Worker live route map"></div>
-                     <div class="tracking-eta-card">
-                         <div class="flex items-center justify-between gap-4">
-                             <div>
-                                 <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">ग्राहकाचे अंतर</span>
-                                 <strong id="workerTripDistance" class="text-blue-600 text-sm">--</strong>
-                             </div>
-                             <div class="border-l border-slate-200 pl-3">
-                                 <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">अंदाजे वेळ</span>
-                                 <strong id="workerTripEta" class="text-emerald-600 text-sm">--</strong>
-                             </div>
-                         </div>
-                     </div>
-                 </div>
-                 <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 mt-3">
-                     <span id="workerTripLocationMeta" class="text-[10px] text-slate-500 flex items-center gap-1">
-                         <i class="fa-solid fa-satellite-dish text-emerald-500"></i> On The Way केल्यावर live GPS सुरू होईल
-                     </span>
-                     <a id="workerNavBtn" href="https://www.google.com/maps/dir/?api=1&destination=${activeNavDest}" target="_blank" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-1.5 px-3 rounded-xl text-[11px] transition shadow-sm flex items-center justify-center gap-1.5 shrink-0">
-                         <i class="fa-solid fa-diamond-turn-right"></i> Google Navigation
-                     </a>
-                 </div>
-             </div>
-            <div class="grid grid-cols-2 gap-2">
-            <a href="https://maps.google.com/?q=${activeNavDest}" target="_blank" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs transition shadow-sm flex items-center justify-center gap-1.5">📍 Map</a>
-            <button onclick="openChatModal('${key}', '${item.customerName}')" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl text-xs transition shadow-sm flex items-center justify-center gap-1.5">💬 Chat</button>
-            </div>
+            <!-- Primary Next-Step Action Card (Always Visible At Top Without Scrolling Past Map) -->
             ${item.status === 'Accepted' ? `
-            <div class="pt-1">
-                <button onclick="updateStatus('${key}', 'On The Way')" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition shadow-sm flex items-center justify-center gap-2">
+            <div class="pt-1 space-y-2">
+                <div class="flex items-center justify-between text-[11px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-3 py-2 rounded-lg"><span>Mark On The Way within 15 minutes</span><span data-on-the-way-deadline="${item.onTheWayDeadline || orderNow()}">15:00 left to start</span></div>
+                <button onclick="updateStatus('${key}', 'On The Way')" class="w-full bg-amber-500 hover:bg-amber-600 text-white font-bold py-3 px-4 rounded-xl text-xs sm:text-sm transition shadow-md flex items-center justify-center gap-2 cursor-pointer">
                     🚗 On The Way (ग्राहकाकडे निघा)
                 </button>
             </div>
             ` : item.status === 'On The Way' ? `
             <div class="pt-1">
-                <button onclick="updateStatus('${key}', 'Reached Location')" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-4 rounded-xl text-xs transition shadow-sm flex items-center justify-center gap-2">
+                <button onclick="updateStatus('${key}', 'Reached Location')" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded-xl text-xs sm:text-sm transition shadow-md flex items-center justify-center gap-2 cursor-pointer">
                     📍 Reached at Location (लोकेशनवर पोहोचलो)
                 </button>
             </div>
             ` : item.status === 'Reached Location' ? `
-            <div class="pt-1">
-                <button onclick="openWorkerQrScannerModal('${key}')" class="w-full bg-purple-600 hover:bg-purple-700 text-white font-bold py-3 px-4 rounded-xl text-xs transition shadow-md flex items-center justify-center gap-2 animate-pulse">
+            <div class="pt-1 bg-gradient-to-br from-purple-50 to-indigo-50 border-2 border-purple-300 rounded-2xl p-3.5 space-y-2 shadow-sm">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-black text-purple-900 flex items-center gap-1.5">
+                        <span class="w-2.5 h-2.5 rounded-full bg-purple-600 animate-ping"></span>
+                        📍 तुम्ही लोकेशनवर पोहोचला आहात!
+                    </span>
+                    <span class="text-[10px] font-bold bg-purple-600 text-white px-2 py-0.5 rounded-full">Step: Start Work</span>
+                </div>
+                <p class="text-[11px] text-purple-800 leading-snug">काम सुरू करण्यासाठी ग्राहकाच्या स्क्रीनवरील किंवा 'Your Orders' मधील QR कोड स्कॅन करा किंवा ४-अंकी Start PIN टाका:</p>
+                <button onclick="openWorkerQrScannerModal('${key}')" class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-extrabold py-3 px-4 rounded-xl text-xs sm:text-sm transition shadow-lg flex items-center justify-center gap-2 cursor-pointer">
                     <i class="fa-solid fa-qrcode text-base"></i> ग्राहकाचा QR स्कॅन करा / Start PIN टाका
                 </button>
             </div>
@@ -2392,7 +2364,44 @@ function renderJobs() {
                     ✓ Complete Work (काम पूर्ण झाले)
                 </button>
             </div>
-            `}`;
+            `}
+             <div class="worker-live-card">
+                 <div class="flex items-center justify-between gap-3 mb-3">
+                     <span class="text-xs font-black tracking-[.12em] text-slate-900 flex items-center gap-2">
+                         <span class="live-dot"></span>
+                         🛵 LIVE GPS & ROUTE TRACKING
+                     </span>
+                     <span id="workerTripStatus" class="text-[10px] font-bold text-amber-600 bg-amber-50 px-2.5 py-1 rounded-full border border-amber-200">Ready to start</span>
+                 </div>
+                 <div class="worker-live-map-shell">
+                     <span class="live-map-chip"><i class="fa-solid fa-motorcycle text-blue-600"></i> थेट रस्ता (Live Route)</span>
+                     <div id="workerTripMap" aria-label="Worker live route map"></div>
+                     <div class="tracking-eta-card">
+                         <div class="flex items-center justify-between gap-4">
+                             <div>
+                                 <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">ग्राहकाचे अंतर</span>
+                                 <strong id="workerTripDistance" class="text-blue-600 text-sm">--</strong>
+                             </div>
+                             <div class="border-l border-slate-200 pl-3">
+                                 <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">अंदाजे वेळ</span>
+                                 <strong id="workerTripEta" class="text-emerald-600 text-sm">--</strong>
+                             </div>
+                         </div>
+                     </div>
+                 </div>
+                 <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2 mt-3">
+                     <span id="workerTripLocationMeta" class="text-[10px] text-slate-500 flex items-center gap-1">
+                         <i class="fa-solid fa-satellite-dish text-emerald-500"></i> On The Way केल्यावर live GPS सुरू होईल
+                     </span>
+                     <a id="workerNavBtn" href="https://www.google.com/maps/dir/?api=1&destination=${activeNavDest}" target="_blank" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-1.5 px-3 rounded-xl text-[11px] transition shadow-sm flex items-center justify-center gap-1.5 shrink-0">
+                         <i class="fa-solid fa-diamond-turn-right"></i> Google Navigation
+                     </a>
+                 </div>
+             </div>
+            <div class="grid grid-cols-2 gap-2">
+            <a href="https://maps.google.com/?q=${activeNavDest}" target="_blank" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs transition shadow-sm flex items-center justify-center gap-1.5">📍 Map</a>
+            <button onclick="openChatModal('${key}', '${item.customerName}')" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl text-xs transition shadow-sm flex items-center justify-center gap-1.5">💬 Chat</button>
+            </div>`;
             // Determine if running in APK mobile app environment
             const isAppMode = document.documentElement.classList.contains('is-app-env') ||
                               document.documentElement.classList.contains('is-mobile-app') ||
@@ -3945,6 +3954,9 @@ function openWorkerQrScannerModal(orderId) {
     if (modal) {
         modal.classList.remove('hidden');
         modal.classList.add('flex');
+    }
+    if (input) {
+        setTimeout(() => { try { input.focus(); } catch (e) {} }, 120);
     }
 
     try {

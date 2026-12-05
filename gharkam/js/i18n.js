@@ -2956,7 +2956,7 @@
   "ग्राहकाचा QR स्कॅन करा / Start PIN टाका": [
     "Scan Customer QR / Enter Start PIN",
     "ग्राहकाचा QR स्कॅन करा / Start PIN टाका",
-    "ग्राहक का QR स्कैन करें / Start PIN डालें"
+    "ग्राहक का QR स्कैन करें / Start PIN दर्ज करें"
   ],
   "₹३ / मिनिट दर (Base ₹६०)": [
     "₹3/min rate (Base ₹60)",
@@ -4687,6 +4687,76 @@
     "Install App on Home Screen",
     "होम स्क्रीनवर App इन्स्टॉल करा",
     "होम स्क्रीन पर App इंस्टॉल करें"
+  ],
+  "📍 तुम्ही लोकेशनवर पोहोचला आहात!": [
+    "📍 You have reached the location!",
+    "📍 तुम्ही लोकेशनवर पोहोचला आहात!",
+    "📍 आप लोकेशन पर पहुंच गए हैं!"
+  ],
+  "काम सुरू करण्यासाठी ग्राहकाच्या स्क्रीनवरील किंवा 'Your Orders' मधील QR कोड स्कॅन करा किंवा ४-अंकी Start PIN टाका:": [
+    "Scan the QR code from the customer's screen or 'Your Orders', or enter the 4-digit Start PIN to begin:",
+    "काम सुरू करण्यासाठी ग्राहकाच्या स्क्रीनवरील किंवा 'Your Orders' मधील QR कोड स्कॅन करा किंवा ४-अंकी Start PIN टाका:",
+    "काम शुरू करने के लिए ग्राहक की स्क्रीन या 'Your Orders' से QR कोड स्कैन करें या 4 अंकों का Start PIN दर्ज करें:"
+  ],
+  "काम सुरू करण्यासाठी ४-अंकी Start PIN टाका किंवा ग्राहकाचा QR कोड स्कॅन करा.": [
+    "Enter 4-digit Start PIN or scan customer QR code to start work.",
+    "काम सुरू करण्यासाठी ४-अंकी Start PIN टाका किंवा ग्राहकाचा QR कोड स्कॅन करा.",
+    "काम शुरू करने के लिए 4 अंकों का Start PIN दर्ज करें या ग्राहक का QR कोड स्कैन करें।"
+  ],
+  "ग्राहकाच्या स्क्रीनवरील ४-अंकी Start PIN टाका:": [
+    "Enter 4-digit Start PIN from customer screen:",
+    "ग्राहकाच्या स्क्रीनवरील ४-अंकी Start PIN टाका:",
+    "ग्राहक की स्क्रीन से 4 अंकों का Start PIN दर्ज करें:"
+  ],
+  "Pending (कारागीर शोधत आहे)": [
+    "Pending (Finding Worker)",
+    "Pending (कारागीर शोधत आहे)",
+    "Pending (कारीगर खोज रहे हैं)"
+  ],
+  "On The Way (येत आहे)": [
+    "On The Way",
+    "On The Way (येत आहे)",
+    "रास्ते में हैं (On The Way)"
+  ],
+  "कामगार पोहोचला (Scan QR / PIN)": [
+    "Worker Reached (Scan QR / PIN)",
+    "कामगार पोहोचला (Scan QR / PIN)",
+    "कारीगर पहुंच गया (Scan QR / PIN)"
+  ],
+  "काम पॉज आहे": [
+    "Work Paused",
+    "काम पॉज आहे",
+    "काम रुका है (Paused)"
+  ],
+  "काम चालू आहे (In Progress)": [
+    "Work In Progress",
+    "काम चालू आहे (In Progress)",
+    "काम चल रहा है (In Progress)"
+  ],
+  "📍 कामगार पोहोचला आहे — काम सुरू करण्यासाठी हा QR स्कॅन करू द्या किंवा हा ४-अंकी PIN सांगा:": [
+    "📍 Worker has arrived — let them scan this QR code or share this 4-digit PIN to start work:",
+    "📍 कामगार पोहोचला आहे — काम सुरू करण्यासाठी हा QR स्कॅन करू द्या किंवा हा ४-अंकी PIN सांगा:",
+    "📍 कारीगर पहुंच गया है — काम शुरू करने के लिए यह QR स्कैन कराएं या 4 अंकों का PIN बताएं:"
+  ],
+  "Start PIN:": [
+    "Start PIN:",
+    "Start PIN:",
+    "Start PIN:"
+  ],
+  "काम सुरू झाले आहे (₹३/मि. मीटर चालू)": [
+    "Work Started (₹3/min Meter Running)",
+    "काम सुरू झाले आहे (₹३/मि. मीटर चालू)",
+    "काम शुरू हो गया (₹3/मिनट मीटर चालू)"
+  ],
+  "QR कोड व Live Status स्क्रीनवर पहा": [
+    "Show QR Code & Live Status",
+    "QR कोड व Live Status स्क्रीनवर पहा",
+    "QR कोड और Live Status स्क्रीन पर देखें"
+  ],
+  "Live Tracking व स्टेटस पहा": [
+    "View Live Tracking & Status",
+    "Live Tracking व स्टेटस पहा",
+    "Live Tracking और स्टेटस देखें"
   ]
 };
     const AREAS = {
