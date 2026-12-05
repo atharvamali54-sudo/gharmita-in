@@ -352,6 +352,9 @@
             <button onclick="switchTab('workersTab')" id="tabBtnWorkers" class="tab-btn px-4 py-2.5 rounded-xl font-bold text-xs bg-white hover:bg-slate-200 text-slate-700 border border-slate-200 shadow-sm flex items-center gap-2 transition whitespace-nowrap">
                 <i class="fa-solid fa-helmet-safety"></i> कामगार व्यवस्थापन (<span id="tabBadgeWorkers">0</span>)
             </button>
+            <button onclick="switchTab('customersTab')" id="tabBtnCustomers" class="tab-btn px-4 py-2.5 rounded-xl font-bold text-xs bg-white hover:bg-slate-200 text-slate-700 border border-slate-200 shadow-sm flex items-center gap-2 transition whitespace-nowrap">
+                <i class="fa-solid fa-wallet text-emerald-600"></i> ग्राहक वॉलेट (<span id="tabBadgeCustomers">0</span>)
+            </button>
             <button onclick="switchTab('reviewsTab')" id="tabBtnReviews" class="tab-btn px-4 py-2.5 rounded-xl font-bold text-xs bg-white hover:bg-slate-200 text-slate-700 border border-slate-200 shadow-sm flex items-center gap-2 transition whitespace-nowrap">
                 <i class="fa-solid fa-comments"></i> ग्राहक रेटिंग्स व तक्रारी (<span id="tabBadgeReviews">0</span>)
             </button>
@@ -513,6 +516,45 @@
                         <tbody id="workersTableBody" class="divide-y divide-slate-100 font-medium text-slate-700">
                             <tr>
                                 <td colspan="9" class="text-center py-10 text-slate-400">कामगार यादी लोड होत आहे...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- =====================================================
+             TAB 2B: Customer Wallet Management (ग्राहक वॉलेट)
+             ===================================================== -->
+        <div id="customersTab" class="tab-content hidden space-y-4">
+            <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col md:flex-row gap-3 items-center justify-between">
+                <div class="relative w-full md:w-96">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-xs"></i>
+                    <input type="text" id="customerWalletSearchInput" oninput="filterCustomersWalletTable()" placeholder="ग्राहकाचे नाव किंवा १० अंकी मोबाईल नंबर शोधा..." class="w-full pl-9 pr-4 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div class="flex items-center gap-2 w-full md:w-auto justify-end">
+                    <button type="button" onclick="openAdminCustomerWalletModal('', 'ग्राहक वॉलेट रिचार्ज', 0)" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs py-2 px-4 rounded-xl transition shadow flex items-center gap-1.5 cursor-pointer">
+                        <i class="fa-solid fa-plus"></i> <span>कोणत्याही नंबरमध्ये पैसे जोडा</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-500 font-bold border-b border-slate-200 uppercase tracking-wider">
+                                <th class="p-3.5">ग्राहकाचे नाव</th>
+                                <th class="p-3.5">मोबाईल नंबर</th>
+                                <th class="p-3.5">एकूण ऑर्डर्स</th>
+                                <th class="p-3.5">वॉलेट शिल्लक (Wallet)</th>
+                                <th class="p-3.5">बुकिंग पात्रता (किमान ₹१८०)</th>
+                                <th class="p-3.5 text-center">ॲक्शन (Add Money)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="customersTableBody" class="divide-y divide-slate-100 font-medium text-slate-700">
+                            <tr>
+                                <td colspan="6" class="text-center py-10 text-slate-400">ग्राहक यादी लोड होत आहे...</td>
                             </tr>
                         </tbody>
                     </table>
@@ -1121,6 +1163,49 @@
     </div>
 
     <!-- =========================================================
+         5B. Customer Wallet Recharge Modal (Admin -> Customer Wallet)
+         ========================================================= -->
+    <div id="adminCustomerWalletModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-sm w-full my-auto p-6 shadow-2xl border border-slate-200 space-y-4 text-center">
+            <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-600 text-2xl flex items-center justify-center mx-auto shadow-sm">
+                <i class="fa-solid fa-wallet"></i>
+            </div>
+            <div>
+                <h3 class="font-bold text-slate-800 text-base" id="adminCustomerWalletTitle">ग्राहक वॉलेट रिचार्ज</h3>
+                <p class="text-xs text-slate-500 mt-1">सध्याची शिल्लक: ₹<span id="customerWalletCurrentBal" class="font-bold text-emerald-600">0</span></p>
+            </div>
+            <div class="text-left space-y-2.5">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">ग्राहक मोबाईल नंबर (१० अंक)</label>
+                    <input type="text" id="customerWalletModalMobileInput" maxlength="10" inputmode="numeric" placeholder="उदा. 9876543210" class="w-full text-center text-sm font-bold bg-slate-50 border border-slate-300 rounded-xl py-2 px-3 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">रक्कम (₹)</label>
+                    <div class="grid grid-cols-4 gap-1.5 mb-2">
+                        <button type="button" onclick="setAdminCustomerQuickAmount(180)" class="py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-extrabold text-[11px] transition cursor-pointer">+₹180</button>
+                        <button type="button" onclick="setAdminCustomerQuickAmount(250)" class="py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-[11px] transition cursor-pointer">+₹250</button>
+                        <button type="button" onclick="setAdminCustomerQuickAmount(500)" class="py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-[11px] transition cursor-pointer">+₹500</button>
+                        <button type="button" onclick="setAdminCustomerQuickAmount(1000)" class="py-1.5 rounded-lg border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-[11px] transition cursor-pointer">+₹1000</button>
+                    </div>
+                    <input type="number" id="customerWalletRechargeAmount" min="1" placeholder="उदा. 180" class="w-full text-center text-xl font-bold bg-slate-50 border border-slate-300 rounded-xl py-2.5 px-3 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-600 uppercase mb-1">कारण / नोंद (Optional)</label>
+                    <input type="text" id="customerWalletRechargeReason" placeholder="उदा. ॲडमिन कडून वॉलेट रिचार्ज" class="w-full text-xs font-medium bg-slate-50 border border-slate-300 rounded-xl py-2 px-3 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="closeAdminCustomerWalletModal()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-2.5 rounded-xl text-xs transition cursor-pointer">
+                    रद्द करा
+                </button>
+                <button type="button" id="adminCustomerWalletSubmitBtn" onclick="submitCustomerWalletRechargeAdmin()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-xl text-xs transition shadow-sm cursor-pointer">
+                    पैसे जमा करा
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================================
          5B. Worker KYC & Aadhaar Verification Modal
          ========================================================= -->
     <div id="adminWorkerKycModal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm hidden items-center justify-center p-3 sm:p-4 z-50 overflow-y-auto">
@@ -1462,7 +1547,7 @@
     </div>
 
     <script src="js/firebase.js"></script>
-    <script src="js/admin.js?v=63"></script>
-    <script src="js/pwa.js?v=63"></script>
+    <script src="js/admin.js?v=66"></script>
+    <script src="js/pwa.js?v=66"></script>
 </body>
 </html>

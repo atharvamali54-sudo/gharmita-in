@@ -23,6 +23,7 @@ async function computeSha256(text) {
 let allOrders = {};
 let allWorkers = {};
 let allUsers = {};
+let allCustomers = {};
 let allReviews = [];
 let allBroadcastNotifications = {};
 let weeklyChartInstance = null;
@@ -955,6 +956,10 @@ function switchTab(tabId) {
 
     let activeBtnId = 'tabBtnOrders';
     if (tabId === 'workersTab') activeBtnId = 'tabBtnWorkers';
+    if (tabId === 'customersTab') {
+        activeBtnId = 'tabBtnCustomers';
+        if (typeof renderCustomersWalletTable === 'function') renderCustomersWalletTable();
+    }
     if (tabId === 'reviewsTab') activeBtnId = 'tabBtnReviews';
     if (tabId === 'societyTab') activeBtnId = 'tabBtnSociety';
     if (tabId === 'settingsTab') {
@@ -999,6 +1004,13 @@ function initDashboard() {
     database.ref('users').on('value', (snap) => {
         allUsers = snap.val() || {};
         calculateKpisAndRender();
+        if (typeof renderCustomersWalletTable === 'function') renderCustomersWalletTable();
+    });
+
+    // 3B. Listen to Customers Wallets
+    database.ref('customers').on('value', (snap) => {
+        allCustomers = snap.val() || {};
+        if (typeof renderCustomersWalletTable === 'function') renderCustomersWalletTable();
     });
 
     // 4. Listen to Society Pass Enquiries
@@ -4209,3 +4221,226 @@ window.openAdminManualOrderModal = openAdminManualOrderModal;
 window.closeAdminManualOrderModal = closeAdminManualOrderModal;
 window.submitAdminManualOrder = submitAdminManualOrder;
 window.exportOrdersToCsv = exportOrdersToCsv;
+
+// =========================================================
+// Customer Wallet Management & Recharge (Admin -> Customer)
+// =========================================================
+
+function buildCustomerDirectoryForAdmin() {
+    const map = {};
+
+    const ensureEntry = (rawMob) => {
+        const clean = String(rawMob || '').replace(/\D/g, '').slice(-10);
+        if (clean.length !== 10) return null;
+        if (!map[clean]) {
+            map[clean] = {
+                mobile: clean,
+                name: 'ग्राहक',
+                ordersCount: 0,
+                walletBalance: 0
+            };
+        }
+        return map[clean];
+    };
+
+    // 1. Registered Users (customers)
+    Object.values(allUsers || {}).forEach((u) => {
+        if (!u || typeof u !== 'object') return;
+        if (u.role && u.role !== 'customer') return;
+        const entry = ensureEntry(u.mobile);
+        if (entry && (u.fullName || u.name)) {
+            entry.name = u.fullName || u.name;
+        }
+    });
+
+    // 2. Historical Orders
+    Object.values(allOrders || {}).forEach((ord) => {
+        if (!ord || typeof ord !== 'object') return;
+        const entry = ensureEntry(ord.customerMobile || ord.mobile || ord.customerPhone);
+        if (entry) {
+            entry.ordersCount += 1;
+            if (ord.customerName && entry.name === 'ग्राहक') {
+                entry.name = ord.customerName;
+            }
+        }
+    });
+
+    // 3. Customers Wallet Node
+    Object.entries(allCustomers || {}).forEach(([mobKey, cData]) => {
+        const entry = ensureEntry(mobKey);
+        if (entry && cData && typeof cData === 'object') {
+            entry.walletBalance = Number(cData.walletBalance || 0);
+            if (cData.name && entry.name === 'ग्राहक') entry.name = cData.name;
+        }
+    });
+
+    return Object.values(map).sort((a, b) => (b.ordersCount - a.ordersCount) || (b.walletBalance - a.walletBalance));
+}
+
+function renderCustomersWalletTable() {
+    const tbody = document.getElementById('customersTableBody');
+    const badgeEl = document.getElementById('tabBadgeCustomers');
+    const list = buildCustomerDirectoryForAdmin();
+
+    if (badgeEl) badgeEl.innerText = list.length;
+    if (!tbody) return;
+
+    const searchQ = (document.getElementById('customerWalletSearchInput')?.value || '').trim().toLowerCase();
+    const filtered = list.filter((c) => {
+        if (!searchQ) return true;
+        return String(c.name || '').toLowerCase().includes(searchQ) || String(c.mobile || '').includes(searchQ);
+    });
+
+    if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center py-10 text-slate-400">कोणताही ग्राहक सापडला नाही. तुम्ही वरील बटणावरून थेट १० अंकी नंबरवर पैसे जमा करू शकता.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = filtered.map((c) => {
+        const safeName = escapeHtml(c.name || 'ग्राहक');
+        const bal = Number(c.walletBalance || 0);
+        const isEligible = bal >= 180;
+        const statusBadge = isEligible
+            ? '<span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">✓ पात्र (≥ ₹180)</span>'
+            : '<span class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200">⚠️ कमी (&lt; ₹180)</span>';
+        return `
+            <tr class="hover:bg-slate-50/70 transition">
+                <td class="p-3.5 font-bold text-slate-800">${safeName}</td>
+                <td class="p-3.5 font-mono font-bold text-blue-600">${escapeHtml(c.mobile)}</td>
+                <td class="p-3.5">${c.ordersCount}</td>
+                <td class="p-3.5 font-black text-sm ${isEligible ? 'text-emerald-600' : 'text-rose-600'}">₹${bal}</td>
+                <td class="p-3.5">${statusBadge}</td>
+                <td class="p-3.5 text-center">
+                    <button type="button" onclick="openAdminCustomerWalletModal('${escapeHtml(c.mobile)}', '${safeName.replace(/'/g, "\\'")}', ${bal})" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] px-3 py-1.5 rounded-xl shadow-xs transition inline-flex items-center gap-1 cursor-pointer">
+                        <i class="fa-solid fa-plus"></i> पैसे जोडा
+                    </button>
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function filterCustomersWalletTable() {
+    renderCustomersWalletTable();
+}
+
+function openAdminCustomerWalletModal(mobile, name, curBal) {
+    const cleanMob = String(mobile || '').replace(/\D/g, '').slice(-10);
+    const titleEl = document.getElementById('adminCustomerWalletTitle');
+    const balEl = document.getElementById('customerWalletCurrentBal');
+    const mobInput = document.getElementById('customerWalletModalMobileInput');
+    const amtInput = document.getElementById('customerWalletRechargeAmount');
+    const reasonInput = document.getElementById('customerWalletRechargeReason');
+
+    if (titleEl) titleEl.innerText = cleanMob ? `${name || 'ग्राहक'} - वॉलेट रिचार्ज` : 'ग्राहक वॉलेट रिचार्ज';
+    let liveBal = Number(curBal || 0);
+    if (cleanMob && allCustomers && allCustomers[cleanMob]) {
+        liveBal = Number(allCustomers[cleanMob].walletBalance || 0);
+    }
+    if (balEl) balEl.innerText = liveBal;
+    if (mobInput) {
+        mobInput.value = cleanMob;
+        mobInput.readOnly = cleanMob.length === 10;
+        mobInput.classList.toggle('bg-slate-100', cleanMob.length === 10);
+    }
+    if (amtInput) amtInput.value = '180';
+    if (reasonInput) reasonInput.value = 'ॲडमिन कडून वॉलेट रिचार्ज';
+
+    const modal = document.getElementById('adminCustomerWalletModal');
+    if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+    }
+    setTimeout(() => {
+        if (cleanMob.length === 10 && amtInput) amtInput.focus();
+        else if (mobInput) mobInput.focus();
+    }, 120);
+}
+
+function closeAdminCustomerWalletModal() {
+    const modal = document.getElementById('adminCustomerWalletModal');
+    if (modal) {
+        modal.classList.remove('flex');
+        modal.classList.add('hidden');
+    }
+}
+
+function setAdminCustomerQuickAmount(amt) {
+    const el = document.getElementById('customerWalletRechargeAmount');
+    if (el) el.value = String(amt);
+}
+
+async function submitCustomerWalletRechargeAdmin() {
+    const mobInput = document.getElementById('customerWalletModalMobileInput');
+    const amtInput = document.getElementById('customerWalletRechargeAmount');
+    const reasonInput = document.getElementById('customerWalletRechargeReason');
+    const btnEl = document.getElementById('adminCustomerWalletSubmitBtn');
+
+    const cleanMobile = String(mobInput ? mobInput.value : '').replace(/\D/g, '').slice(-10);
+    const amount = parseInt(amtInput ? amtInput.value : '', 10);
+    const reason = (reasonInput && reasonInput.value ? reasonInput.value.trim() : '') || 'ॲडमिन कडून वॉलेट रिचार्ज';
+
+    if (cleanMobile.length !== 10) {
+        alert('कृपया ग्राहकाचा अचूक १० अंकी मोबाईल नंबर टाका.');
+        if (mobInput) mobInput.focus();
+        return;
+    }
+    if (!amount || isNaN(amount) || amount < 1) {
+        alert('कृपया किमान ₹1 किंवा त्यापेक्षा जास्त वैध रक्कम टाका.');
+        if (amtInput) amtInput.focus();
+        return;
+    }
+
+    const origText = btnEl ? btnEl.textContent : 'पैसे जमा करा';
+    if (btnEl) {
+        btnEl.disabled = true;
+        btnEl.textContent = 'जमा करत आहे...';
+    }
+
+    try {
+        const walletRef = database.ref(`customers/${cleanMobile}/walletBalance`);
+        let newBal = amount;
+        try {
+            const txnRes = await walletRef.transaction((curr) => Number(curr || 0) + amount);
+            if (txnRes && txnRes.committed && txnRes.snapshot) {
+                newBal = Number(txnRes.snapshot.val() || 0);
+            } else {
+                const snap = await walletRef.once('value');
+                newBal = Number(snap.val() || 0) + amount;
+                await walletRef.set(newBal);
+            }
+        } catch (txnErr) {
+            const snap = await walletRef.once('value');
+            newBal = Number(snap.val() || 0) + amount;
+            await walletRef.set(newBal);
+        }
+
+        await database.ref(`customers/${cleanMobile}/walletTransactions`).push({
+            type: 'CREDIT',
+            amount: amount,
+            balanceAfter: newBal,
+            reason: reason,
+            addedBy: 'Admin',
+            timestamp: firebase.database.ServerValue.TIMESTAMP
+        });
+
+        closeAdminCustomerWalletModal();
+        renderCustomersWalletTable();
+        alert(`✅ ग्राहक (${cleanMobile}) च्या वॉलेटमध्ये ₹${amount} यशस्वीरित्या जमा केले!\nनवीन वॉलेट शिल्लक: ₹${newBal}`);
+    } catch (err) {
+        console.error('Admin customer wallet recharge error:', err);
+        alert('❌ पैसे जमा करताना त्रुटी आली: ' + (err.message || err));
+    } finally {
+        if (btnEl) {
+            btnEl.disabled = false;
+            btnEl.textContent = origText;
+        }
+    }
+}
+
+window.renderCustomersWalletTable = renderCustomersWalletTable;
+window.filterCustomersWalletTable = filterCustomersWalletTable;
+window.openAdminCustomerWalletModal = openAdminCustomerWalletModal;
+window.closeAdminCustomerWalletModal = closeAdminCustomerWalletModal;
+window.setAdminCustomerQuickAmount = setAdminCustomerQuickAmount;
+window.submitCustomerWalletRechargeAdmin = submitCustomerWalletRechargeAdmin;
