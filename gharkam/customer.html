@@ -2343,30 +2343,30 @@
              SLIDE-UP QUICK BOOKING SHEET (#apkQuickBookingSheet)
              Contains #apkBookingForm with ALL preserved inputs & functionality
              ========================================== -->
-        <div id="apkQuickBookingSheet" class="fixed inset-0 z-[10050] bg-slate-900/60 backdrop-blur-xs hidden flex-col justify-end transition-all">
-            <div class="bg-white rounded-t-3xl max-w-md w-full mx-auto max-h-[90dvh] flex flex-col shadow-2xl overflow-hidden animate-slide-up">
-                
-                <!-- Sheet Header -->
-                <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
-                    <div>
+        <div id="apkQuickBookingSheet" class="fixed inset-0 z-[10050] bg-slate-900/65 backdrop-blur-xs hidden flex-col justify-end transition-all">
+            <div class="bg-[#f3f6f4] rounded-t-3xl max-w-md w-full mx-auto max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden animate-slide-up">
+
+                <!-- Pro Dark Emerald Sheet Header -->
+                <div class="px-4 py-3.5 bg-gradient-to-r from-[#074223] to-[#0b5830] text-white flex items-center justify-between shrink-0 shadow-sm">
+                    <div class="min-w-0 pr-2">
                         <div class="flex items-center gap-2">
-                            <h3 id="apkSheetTitle" class="text-sm font-black text-slate-900">सेवा बुकिंग</h3>
-                            <span class="text-[10px] bg-emerald-100 text-emerald-800 font-extrabold px-2 py-0.5 rounded-full">फक्त ₹३/मि.</span>
+                            <h3 id="apkSheetTitle" class="text-sm font-black text-white truncate">सेवा बुकिंग</h3>
+                            <span class="text-[9px] bg-amber-400 text-slate-950 font-black px-2 py-0.5 rounded-full shrink-0">5-10 min</span>
                         </div>
-                        <p class="text-[10px] text-slate-400">१ मिनिटात बुकिंग करा • ५-१० मिनिटांत कारागीर घरी</p>
+                        <p class="text-[10px] text-emerald-100/85 font-medium mt-0.5">१ मिनिटात सुरक्षित बुकिंग • Aadhaar व्हेरिफाईड कारागीर</p>
                     </div>
-                    <button type="button" onclick="closeQuickBookingSheet()" class="w-8 h-8 rounded-full bg-slate-200/80 hover:bg-slate-300 text-slate-600 flex items-center justify-center text-xs font-bold transition cursor-pointer">
+                    <button type="button" onclick="closeQuickBookingSheet()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-xs font-bold transition cursor-pointer shrink-0">
                         ✕
                     </button>
                 </div>
 
-                <!-- Scrollable Form Container -->
-                <div class="overflow-y-auto overscroll-contain p-4 space-y-3 pb-12">
-                    <form id="apkBookingForm" onsubmit="handleApkFormSubmit(event)" class="space-y-2.5">
-                        <!-- Selected Professional Banner (When chosen from Choose Your Professional) -->
-                        <div id="apkSelectedProfessionalBanner" class="hidden items-center justify-between gap-2.5 p-2.5 rounded-2xl bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-200 shadow-2xs">
+                <!-- Scrollable Grouped Cards Form Container -->
+                <div class="overflow-y-auto overscroll-contain p-3.5 space-y-3 flex-1">
+                    <form id="apkBookingForm" onsubmit="handleApkFormSubmit(event)" class="space-y-3">
+                        <!-- Selected Professional Banner -->
+                        <div id="apkSelectedProfessionalBanner" class="hidden items-center justify-between gap-2.5 p-3 rounded-2xl bg-white border-2 border-emerald-500 shadow-xs">
                             <div class="flex items-center gap-2.5 min-w-0">
-                                <img id="apkSelectedProPhoto" src="" alt="Worker" class="w-10 h-10 rounded-xl object-cover border border-emerald-300 shrink-0 bg-white">
+                                <img id="apkSelectedProPhoto" src="" alt="Worker" class="w-11 h-11 rounded-xl object-cover border border-emerald-200 shrink-0 bg-slate-100">
                                 <div class="min-w-0">
                                     <span class="text-[9px] font-black uppercase tracking-wider text-emerald-700 block">Selected Professional</span>
                                     <div class="flex items-center gap-1.5">
@@ -2375,270 +2375,258 @@
                                     </div>
                                 </div>
                             </div>
-                            <button type="button" onclick="clearApkSelectedProfessional()" class="w-7 h-7 rounded-full bg-white hover:bg-rose-50 text-slate-500 hover:text-rose-600 border border-slate-200 flex items-center justify-center text-xs font-bold shrink-0 cursor-pointer" title="Clear">
+                            <button type="button" onclick="clearApkSelectedProfessional()" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-rose-50 text-slate-500 hover:text-rose-600 flex items-center justify-center text-xs font-bold shrink-0 cursor-pointer" title="Clear">
                                 ✕
                             </button>
                         </div>
 
-                        <!-- Row 1: Select Service & Pune Area (2 Columns) -->
-                        <div class="grid grid-cols-2 gap-2">
-                            <div>
-                                <label class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
-                                    <i class="fa-solid fa-wrench text-emerald-700 mr-0.5"></i> सेवा (Service) *
-                                </label>
-                                <select id="apkServiceSelect" required class="w-full bg-slate-50 border border-slate-200 text-slate-900 font-bold py-2 px-2 rounded-xl text-xs focus:ring-2 focus:ring-emerald-600 focus:bg-white transition truncate cursor-pointer">
-                                    <option value="Plumbing">🔧 Plumbing</option>
-                                    <option value="Electrician">⚡ Electrician</option>
-                                    <option value="Carpenter">🪚 Carpenter</option>
-                                    <option value="Painting">🎨 Painting</option>
-                                    <option value="Cleaning">🧹 Cleaning</option>
-                                    <option value="Appliances">🔌 Appliances (AC, TV, Fridge)</option>
-                                    <option value="Masonry">🧱 Masonry</option>
-                                    <option value="Locksmith">🔑 Locksmith</option>
-                                    <option value="Pest Control">🦟 Pest Control</option>
-                                    <option value="Gardening">🌿 Gardening</option>
-                                    <option value="Glass & Aluminium">🪟 Glass &amp; Aluminium</option>
-                                    <option value="Moving & Shifting">📦 Moving &amp; Shifting</option>
-                                    <option value="Bathroom Services">🚿 Bathroom Services</option>
-                                </select>
-                            </div>
-                            <div>
-                                <label class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
-                                    <i class="fa-solid fa-location-dot text-rose-500 mr-0.5"></i> परिसर (Pune Area) *
-                                </label>
-                                <select id="apkAreaSelect" required class="w-full bg-slate-50 border border-slate-200 text-slate-900 font-bold py-2 px-2 rounded-xl text-xs focus:ring-2 focus:ring-emerald-600 focus:bg-white transition truncate cursor-pointer">
-                                    <option value="Dhankawadi">📍 Dhankawadi</option>
-                                    <option value="Swargate">📍 Swargate</option>
-                                    <option value="Hadapsar">📍 Hadapsar</option>
-                                    <option value="Katraj">📍 Katraj</option>
-                                    <option value="Kothrud">📍 Kothrud</option>
-                                    <option value="Baner">📍 Baner</option>
-                                    <option value="Wakad">📍 Wakad</option>
-                                    <option value="Hinjawadi">📍 Hinjawadi</option>
-                                    <option value="Viman Nagar">📍 Viman Nagar</option>
-                                    <option value="Kharadi">📍 Kharadi</option>
-                                    <option value="Aundh">📍 Aundh</option>
-                                    <option value="Shivajinagar">📍 Shivajinagar</option>
-                                    <option value="Koregaon Park">📍 Koregaon Park</option>
-                                    <option value="Kondhwa">📍 Kondhwa</option>
-                                    <option value="Bibwewadi">📍 Bibwewadi</option>
-                                    <option value="Pimple Saudagar">📍 Pimple Saudagar</option>
-                                    <option value="Pimpri">📍 Pimpri</option>
-                                    <option value="Chinchwad">📍 Chinchwad</option>
-                                    <option value="Yerawada">📍 Yerawada</option>
-                                    <option value="Wagholi">📍 Wagholi</option>
-                                    <option value="Dhanori">📍 Dhanori</option>
-                                    <option value="Lohegaon">📍 Lohegaon</option>
-                                    <option value="Camp">📍 Camp</option>
-                                    <option value="Deccan">📍 Deccan</option>
-                                    <option value="Sinhagad Road">📍 Sinhagad Road</option>
-                                    <option value="Warje">📍 Warje</option>
-                                    <option value="Bavdhan">📍 Bavdhan</option>
-                                    <option value="NIBM">📍 NIBM</option>
-                                    <option value="Vishrantwadi">📍 Vishrantwadi</option>
-                                    <option value="Magarpatta">📍 Magarpatta</option>
-                                </select>
-                            </div>
-                        </div>
-
-                        <!-- Row 2: Customer Name & Mobile (2 Columns) -->
-                        <div class="grid grid-cols-2 gap-2">
-                            <div>
-                                <label class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
-                                    <i class="fa-solid fa-user text-slate-400 mr-0.5"></i> पूर्ण नाव *
-                                </label>
-                                <input type="text" id="apkCustomerName" placeholder="तुमचे नाव" required class="w-full bg-slate-50 border border-slate-200 text-slate-900 font-medium py-1.5 px-2.5 rounded-xl text-xs focus:ring-2 focus:ring-emerald-600 focus:bg-white transition">
-                            </div>
-                            <div>
-                                <label class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
-                                    <i class="fa-solid fa-phone text-slate-400 mr-0.5"></i> मोबाईल नंबर *
-                                </label>
-                                <input type="tel" id="apkCustomerMobile" pattern="[0-9]{10}" placeholder="१० अंकी मोबाईल" required class="w-full bg-slate-50 border border-slate-200 text-slate-900 font-medium py-1.5 px-2.5 rounded-xl text-xs focus:ring-2 focus:ring-emerald-600 focus:bg-white transition">
+                        <!-- CARD 1: Service & Location -->
+                        <div class="bg-white rounded-2xl p-3.5 border border-slate-200/75 shadow-2xs space-y-2.5">
+                            <span class="text-[11px] font-black text-slate-800 flex items-center gap-1.5">
+                                <span class="w-5 h-5 rounded-md bg-emerald-50 text-emerald-700 flex items-center justify-center text-[10px] font-black">1</span>
+                                सेवा आणि परिसर (Service &amp; Area)
+                            </span>
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500 mb-1">सेवा (Service) *</label>
+                                    <select id="apkServiceSelect" required class="w-full bg-slate-50 border border-slate-200 text-slate-900 font-bold py-2.5 px-2.5 rounded-xl text-xs focus:ring-2 focus:ring-emerald-600 focus:bg-white transition truncate cursor-pointer">
+                                        <option value="Plumbing">🔧 Plumbing</option>
+                                        <option value="Electrician">⚡ Electrician</option>
+                                        <option value="Carpenter">🪚 Carpenter</option>
+                                        <option value="Painting">🎨 Painting</option>
+                                        <option value="Cleaning">🧹 Cleaning</option>
+                                        <option value="Appliances">🔌 Appliances (AC, TV, Fridge)</option>
+                                        <option value="Masonry">🧱 Masonry</option>
+                                        <option value="Locksmith">🔑 Locksmith</option>
+                                        <option value="Pest Control">🦟 Pest Control</option>
+                                        <option value="Gardening">🌿 Gardening</option>
+                                        <option value="Glass & Aluminium">🪟 Glass &amp; Sliding</option>
+                                        <option value="Moving & Shifting">📦 Moving &amp; Shifting</option>
+                                        <option value="Bathroom Services">🚿 Bathroom Services</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500 mb-1">परिसर (Pune Area) *</label>
+                                    <select id="apkAreaSelect" required class="w-full bg-slate-50 border border-slate-200 text-slate-900 font-bold py-2.5 px-2.5 rounded-xl text-xs focus:ring-2 focus:ring-emerald-600 focus:bg-white transition truncate cursor-pointer">
+                                        <option value="Dhankawadi">📍 Dhankawadi</option>
+                                        <option value="Swargate">📍 Swargate</option>
+                                        <option value="Hadapsar">📍 Hadapsar</option>
+                                        <option value="Katraj">📍 Katraj</option>
+                                        <option value="Kothrud">📍 Kothrud</option>
+                                        <option value="Baner">📍 Baner</option>
+                                        <option value="Wakad">📍 Wakad</option>
+                                        <option value="Hinjawadi">📍 Hinjawadi</option>
+                                        <option value="Viman Nagar">📍 Viman Nagar</option>
+                                        <option value="Kharadi">📍 Kharadi</option>
+                                        <option value="Aundh">📍 Aundh</option>
+                                        <option value="Shivajinagar">📍 Shivajinagar</option>
+                                        <option value="Koregaon Park">📍 Koregaon Park</option>
+                                        <option value="Kondhwa">📍 Kondhwa</option>
+                                        <option value="Bibwewadi">📍 Bibwewadi</option>
+                                        <option value="Pimple Saudagar">📍 Pimple Saudagar</option>
+                                        <option value="Pimpri">📍 Pimpri</option>
+                                        <option value="Chinchwad">📍 Chinchwad</option>
+                                        <option value="Yerawada">📍 Yerawada</option>
+                                        <option value="Wagholi">📍 Wagholi</option>
+                                        <option value="Dhanori">📍 Dhanori</option>
+                                        <option value="Lohegaon">📍 Lohegaon</option>
+                                        <option value="Camp">📍 Camp</option>
+                                        <option value="Deccan">📍 Deccan</option>
+                                        <option value="Sinhagad Road">📍 Sinhagad Road</option>
+                                        <option value="Warje">📍 Warje</option>
+                                        <option value="Bavdhan">📍 Bavdhan</option>
+                                        <option value="NIBM">📍 NIBM</option>
+                                        <option value="Vishrantwadi">📍 Vishrantwadi</option>
+                                        <option value="Magarpatta">📍 Magarpatta</option>
+                                    </select>
+                                </div>
                             </div>
                         </div>
 
-                        <!-- Row 3: Address & GPS (Integrated Row) -->
-                        <div class="space-y-1">
-                            <div class="flex items-center justify-between text-[10px]">
-                                <label class="font-bold text-slate-600 uppercase tracking-wider">
-                                    <i class="fa-solid fa-house text-slate-400 mr-0.5"></i> पूर्ण पत्ता (घर, सोसायटी, रस्ता) *
-                                </label>
-                                <button type="button" id="apkDetectGpsBtn" onclick="detectCustomerExactLocation()" class="font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 py-0.5 px-2 rounded-lg flex items-center gap-1 text-[10px] cursor-pointer transition active:scale-95">
+                        <!-- CARD 2: Contact & Address -->
+                        <div class="bg-white rounded-2xl p-3.5 border border-slate-200/75 shadow-2xs space-y-2.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-black text-slate-800 flex items-center gap-1.5">
+                                    <span class="w-5 h-5 rounded-md bg-emerald-50 text-emerald-700 flex items-center justify-center text-[10px] font-black">2</span>
+                                    संपर्क व पत्ता (Contact &amp; Address)
+                                </span>
+                                <button type="button" id="apkDetectGpsBtn" onclick="detectCustomerExactLocation()" class="font-bold text-emerald-700 hover:text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 py-1 px-2.5 rounded-full flex items-center gap-1 text-[10px] cursor-pointer transition active:scale-95">
                                     <i class="fa-solid fa-crosshairs text-emerald-600"></i>
                                     <span>अचूक GPS</span>
                                 </button>
                             </div>
-                            <div class="relative">
-                                <textarea id="apkCustomerAddress" oninput="handleApkAddressChange()" rows="1" placeholder="घर नं., विंग, सोसायटी, जवळची खूण (Landmark)" required class="w-full bg-slate-50 border border-slate-200 text-slate-900 font-medium py-1.5 px-2.5 rounded-xl text-xs focus:ring-2 focus:ring-emerald-600 focus:bg-white transition resize-none"></textarea>
+
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500 mb-1">पूर्ण नाव *</label>
+                                    <input type="text" id="apkCustomerName" placeholder="तुमचे नाव" required class="w-full bg-slate-50 border border-slate-200 text-slate-900 font-semibold py-2 px-2.5 rounded-xl text-xs focus:ring-2 focus:ring-emerald-600 focus:bg-white transition">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500 mb-1">मोबाईल नंबर *</label>
+                                    <input type="tel" id="apkCustomerMobile" pattern="[0-9]{10}" placeholder="१० अंकी मोबाईल" required class="w-full bg-slate-50 border border-slate-200 text-slate-900 font-semibold py-2 px-2.5 rounded-xl text-xs focus:ring-2 focus:ring-emerald-600 focus:bg-white transition">
+                                </div>
                             </div>
-                            <div class="flex items-center justify-between text-[10px] text-slate-500 pt-0.5">
-                                <label class="flex items-center gap-1 cursor-pointer">
-                                    <input type="checkbox" id="apkSaveAddressCheckbox" checked class="rounded text-emerald-600 focus:ring-emerald-500 text-[10px]">
+
+                            <div>
+                                <label class="block text-[10px] font-bold text-slate-500 mb-1">पूर्ण पत्ता (घर नं., सोसायटी, रस्ता) *</label>
+                                <textarea id="apkCustomerAddress" oninput="handleApkAddressChange()" rows="2" placeholder="घर नं., विंग, सोसायटी, जवळची खूण (Landmark)" required class="w-full bg-slate-50 border border-slate-200 text-slate-900 font-medium py-2 px-2.5 rounded-xl text-xs focus:ring-2 focus:ring-emerald-600 focus:bg-white transition resize-none"></textarea>
+                            </div>
+
+                            <div class="flex items-center justify-between text-[10px] text-slate-500">
+                                <label class="flex items-center gap-1.5 cursor-pointer font-medium">
+                                    <input type="checkbox" id="apkSaveAddressCheckbox" checked class="rounded text-emerald-600 focus:ring-emerald-500">
                                     <span>पत्ता सेव्ह ठेवा</span>
                                 </label>
-                                <button type="button" onclick="focusApkAddressForEdit()" class="text-emerald-700 hover:underline font-bold cursor-pointer">✏ Edit</button>
-                                <span id="apkGpsLocationBadge" class="hidden items-center gap-1 font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.2 rounded-full">
-                                    <i class="fa-solid fa-location-dot text-emerald-600 text-[9px]"></i>
-                                    <span id="apkGpsLocationText">GPS शोधले</span>
-                                    <button type="button" onclick="resetCustomerGpsLocation()" class="text-emerald-700 underline font-semibold ml-0.5 cursor-pointer">रीसेट</button>
-                                </span>
-                            </div>
-                        </div>
-
-                        <!-- Row 4: Collapsible Map & Pin (On Demand) -->
-                        <details id="apkMapAccordion" class="group border border-slate-200/90 rounded-xl bg-slate-50/70 overflow-hidden text-xs" ontoggle="if(this.open && customerPinMap) setTimeout(() => customerPinMap.invalidateSize(), 200);">
-                            <summary class="px-2.5 py-1.5 font-bold text-slate-700 flex items-center justify-between cursor-pointer select-none hover:bg-slate-100/70 transition list-none">
-                                <span class="flex items-center gap-1.5 text-[11px] text-emerald-700 font-bold">
-                                    <i class="fa-solid fa-map-pin"></i>
-                                    <span>नकाशावर अचूक पिन तपासा (पर्यायी)</span>
-                                </span>
-                                <div class="flex items-center gap-1.5">
-                                    <span id="apkPinCoordsText" class="font-mono text-[9px] text-slate-400">18.46317, 73.83731</span>
-                                    <i class="fa-solid fa-chevron-down text-[9px] text-slate-400 group-open:rotate-180 transition-transform"></i>
-                                </div>
-                            </summary>
-                            <div class="p-2 bg-white border-t border-slate-100 space-y-1">
-                                <div id="apkCustomerPinMap" class="w-full h-36 rounded-lg border border-slate-200 overflow-hidden"></div>
-                                <div class="flex items-center justify-between text-[10px] text-slate-500">
-                                    <span id="apkPinAccuracyInfo">नकाशा हलवून पिन अचूक ठिकाणी ठेवा</span>
+                                <div class="flex items-center gap-2">
+                                    <span id="apkGpsLocationBadge" class="hidden items-center gap-1 font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-full">
+                                        <i class="fa-solid fa-location-dot text-emerald-600 text-[9px]"></i>
+                                        <span id="apkGpsLocationText">GPS शोधले</span>
+                                        <button type="button" onclick="resetCustomerGpsLocation()" class="text-emerald-700 underline font-semibold ml-0.5 cursor-pointer">रीसेट</button>
+                                    </span>
+                                    <button type="button" onclick="focusApkAddressForEdit()" class="text-emerald-700 hover:underline font-bold cursor-pointer">✏ Edit</button>
                                 </div>
                             </div>
-                        </details>
 
-                        <!-- Row 5: Date and Time (2 Columns) -->
-                        <div class="grid grid-cols-2 gap-2">
-                            <div>
-                                <label class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
-                                    <i class="fa-regular fa-calendar text-emerald-700 mr-0.5"></i> तारीख (Date) *
-                                </label>
-                                <input type="date" id="apkBookingDate" required class="w-full bg-slate-50 border border-slate-200 text-slate-900 font-bold py-1.5 px-2 rounded-xl text-xs focus:ring-2 focus:ring-emerald-600 focus:bg-white transition cursor-pointer">
-                            </div>
-                            <div>
-                                <label class="block text-[10px] font-bold text-slate-600 uppercase tracking-wider mb-1">
-                                    <i class="fa-regular fa-clock text-emerald-700 mr-0.5"></i> वेळ (Time) *
-                                </label>
-                                <input type="time" id="apkBookingTime" required class="w-full bg-slate-50 border border-slate-200 text-slate-900 font-bold py-1.5 px-2 rounded-xl text-xs focus:ring-2 focus:ring-emerald-600 focus:bg-white transition cursor-pointer">
-                            </div>
-                        </div>
-
-                        <!-- Row 6: Pricing Badge & Booking Type (Normal vs SOS) -->
-                        <div class="space-y-1.5">
-                            <div class="bg-gradient-to-r from-emerald-50 via-teal-50 to-emerald-50 border border-emerald-200/80 rounded-xl px-2.5 py-1.5 flex items-center justify-between">
-                                <div class="flex items-center gap-1.5">
-                                    <span class="w-5 h-5 rounded-full bg-emerald-600 text-white flex items-center justify-center text-[10px] font-black">₹</span>
-                                    <div class="leading-tight">
-                                        <strong class="text-xs font-black text-slate-900">फक्त ₹३ प्रति मिनिट</strong>
-                                        <span class="text-[10px] text-slate-500 ml-1">(बेस ₹६० / पहिली २० मि.)</span>
+                            <details id="apkMapAccordion" class="group border border-slate-200/80 rounded-xl bg-slate-50/70 overflow-hidden text-xs" ontoggle="if(this.open && customerPinMap) setTimeout(() => customerPinMap.invalidateSize(), 200);">
+                                <summary class="px-3 py-2 font-bold text-slate-700 flex items-center justify-between cursor-pointer select-none hover:bg-slate-100/70 transition list-none">
+                                    <span class="flex items-center gap-1.5 text-[11px] text-emerald-700 font-bold">
+                                        <i class="fa-solid fa-map-pin"></i>
+                                        <span>नकाशावर पिन तपासा (Optional)</span>
+                                    </span>
+                                    <div class="flex items-center gap-1.5">
+                                        <span id="apkPinCoordsText" class="font-mono text-[9px] text-slate-400">18.46317, 73.83731</span>
+                                        <i class="fa-solid fa-chevron-down text-[9px] text-slate-400 group-open:rotate-180 transition-transform"></i>
+                                    </div>
+                                </summary>
+                                <div class="p-2 bg-white border-t border-slate-100 space-y-1">
+                                    <div id="apkCustomerPinMap" class="w-full h-36 rounded-lg border border-slate-200 overflow-hidden"></div>
+                                    <div class="flex items-center justify-between text-[10px] text-slate-500">
+                                        <span id="apkPinAccuracyInfo">नकाशा हलवून पिन अचूक ठिकाणी ठेवा</span>
                                     </div>
                                 </div>
-                                <span class="text-[9px] bg-emerald-100 text-emerald-800 font-extrabold px-2 py-0.5 rounded-full">QR स्कॅनवर चालू</span>
+                            </details>
+                        </div>
+
+                        <!-- CARD 3: Schedule & Booking Type -->
+                        <div class="bg-white rounded-2xl p-3.5 border border-slate-200/75 shadow-2xs space-y-2.5">
+                            <span class="text-[11px] font-black text-slate-800 flex items-center gap-1.5">
+                                <span class="w-5 h-5 rounded-md bg-emerald-50 text-emerald-700 flex items-center justify-center text-[10px] font-black">3</span>
+                                तारीख, वेळ व बुकिंग प्रकार
+                            </span>
+
+                            <div class="grid grid-cols-2 gap-2.5">
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500 mb-1">तारीख (Date) *</label>
+                                    <input type="date" id="apkBookingDate" required class="w-full bg-slate-50 border border-slate-200 text-slate-900 font-bold py-2 px-2.5 rounded-xl text-xs focus:ring-2 focus:ring-emerald-600 focus:bg-white transition cursor-pointer">
+                                </div>
+                                <div>
+                                    <label class="block text-[10px] font-bold text-slate-500 mb-1">वेळ (Time) *</label>
+                                    <input type="time" id="apkBookingTime" required class="w-full bg-slate-50 border border-slate-200 text-slate-900 font-bold py-2 px-2.5 rounded-xl text-xs focus:ring-2 focus:ring-emerald-600 focus:bg-white transition cursor-pointer">
+                                </div>
                             </div>
+
                             <input type="hidden" id="apkBudgetInput" value="₹3/min">
 
                             <div class="grid grid-cols-2 gap-2">
-                                <label id="apkNormalBookingLabel" class="cursor-pointer border-2 border-emerald-600 bg-emerald-50/50 p-2 rounded-xl flex items-center gap-2 transition shadow-2xs">
+                                <label id="apkNormalBookingLabel" class="cursor-pointer border-2 border-emerald-600 bg-emerald-50/60 p-2.5 rounded-xl flex items-center gap-2 transition">
                                     <input type="radio" name="apkBookingType" value="normal" checked onchange="toggleApkBookingType('normal')" class="text-emerald-600 focus:ring-emerald-500">
                                     <div class="leading-tight">
-                                        <strong class="text-xs font-bold text-slate-900 block">📅 नियमित</strong>
-                                        <span class="text-[9px] text-slate-500">नो ॲडव्हान्स</span>
+                                        <strong class="text-xs font-black text-slate-900 block">📅 Regular</strong>
+                                        <span class="text-[9.5px] text-slate-500">नो ॲडव्हान्स</span>
                                     </div>
                                 </label>
-                                <label id="apkEmergencyBookingLabel" class="cursor-pointer border-2 border-slate-200 bg-white hover:border-red-400 p-2 rounded-xl flex items-center gap-2 transition shadow-2xs">
+                                <label id="apkEmergencyBookingLabel" class="cursor-pointer border-2 border-slate-200 bg-white hover:border-red-400 p-2.5 rounded-xl flex items-center gap-2 transition">
                                     <input type="radio" name="apkBookingType" value="emergency" onchange="toggleApkBookingType('emergency')" class="text-red-600 focus:ring-red-500">
                                     <div class="leading-tight">
-                                        <strong class="text-xs font-bold text-slate-900 block flex items-center gap-1">
-                                            <span>🚨 १०-Min SOS</span>
-                                            <span class="text-[8px] bg-red-600 text-white px-1 rounded font-black">तात्काळ</span>
-                                        </strong>
-                                        <span class="text-[9px] text-slate-500">₹५० ॲडव्हान्स</span>
+                                        <strong class="text-xs font-black text-slate-900 block">🚨 10-Min SOS</strong>
+                                        <span class="text-[9.5px] text-rose-600 font-bold">₹५० ॲडव्हान्स • तात्काळ</span>
                                     </div>
                                 </label>
                             </div>
 
-                            <!-- APK Emergency Notice -->
-                            <div id="apkEmergencyBookingNotice" class="hidden p-2 bg-red-50 border border-red-300 rounded-xl space-y-0.5 text-xs">
+                            <div id="apkEmergencyBookingNotice" class="hidden p-2.5 bg-red-50 border border-red-200 rounded-xl space-y-0.5 text-xs">
                                 <div class="flex items-center justify-between font-bold text-red-700">
                                     <span class="flex items-center gap-1 text-[11px]"><i class="fa-solid fa-triangle-exclamation animate-pulse"></i> १०-मिनिट इमर्जन्सी SOS:</span>
-                                    <span class="bg-white border border-red-200 px-1.5 py-0.2 rounded text-[10px] font-black">₹५० ॲडव्हान्स</span>
+                                    <span class="bg-white border border-red-200 px-1.5 py-0.5 rounded text-[10px] font-black">₹५० ॲडव्हान्स</span>
                                 </div>
                                 <p class="text-[10px] text-red-600">पेमेंट होताच १-२ किमी मधील जवळच्या कारागिराला तात्काळ सायरन वाजवून पाठवले जाईल.</p>
                             </div>
                         </div>
 
-                        <!-- Row 7: Attachments (Photo & Voice Note - Compact) -->
-                        <div class="border border-dashed border-slate-200 rounded-xl p-2 bg-slate-50/50 space-y-1.5">
-                            <div class="flex items-center justify-between">
-                                <span class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                                    <i class="fa-solid fa-paperclip mr-0.5"></i> अतिरिक्त माहिती (ऐच्छिक / Optional)
+                        <!-- CARD 4: Collapsible Optional Attachments -->
+                        <details class="bg-white rounded-2xl border border-slate-200/75 shadow-2xs overflow-hidden group">
+                            <summary class="px-3.5 py-2.5 flex items-center justify-between cursor-pointer select-none list-none hover:bg-slate-50 transition">
+                                <span class="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-paperclip text-emerald-600"></i>
+                                    <span>कामाचा फोटो / व्हॉइस नोट जोडा (Optional)</span>
                                 </span>
-                                <span id="apkVoiceNoteBadge" class="hidden text-[9px] font-bold px-2 py-0.2 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full items-center gap-1">
-                                    <i class="fa-solid fa-check-circle text-emerald-600 text-[9px]"></i> व्हॉइस जोडला
-                                </span>
-                            </div>
-
-                            <div class="grid grid-cols-2 gap-2">
-                                <!-- Photo Upload -->
-                                <div>
-                                    <label class="w-full bg-white border border-slate-200 hover:border-emerald-500 py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-700 flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs hover:bg-slate-50 transition truncate">
-                                        <i class="fa-solid fa-camera text-emerald-600 text-xs"></i>
-                                        <span class="text-[11px]" id="apkPhotoBtnText">फोटो जोडा</span>
-                                        <input type="file" id="apkJobPhoto" accept="image/*" class="hidden" onchange="const f=this.files[0]; const t=document.getElementById('apkPhotoBtnText'); if(t && f){t.innerText=f.name.length>10?f.name.substring(0,8)+'...':f.name;}">
-                                    </label>
-                                </div>
-
-                                <!-- Voice Note Prompt -->
-                                <div id="apkVoiceRecordPrompt">
-                                    <button type="button" onclick="startVoiceRecording()" class="w-full bg-white border border-slate-200 hover:border-emerald-500 py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-700 flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs hover:bg-slate-50 transition">
-                                        <i class="fa-solid fa-microphone text-rose-500 text-xs"></i>
-                                        <span class="text-[11px]">व्हॉइस रेकॉर्ड</span>
-                                    </button>
-                                </div>
-                            </div>
-
-                            <!-- Active Recording State -->
-                            <div id="apkVoiceRecordingActive" class="hidden p-2 bg-rose-50 border border-rose-200 rounded-lg items-center justify-between gap-2">
-                                <div class="flex items-center gap-2">
-                                    <span class="relative flex h-2.5 w-2.5 shrink-0">
-                                        <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
-                                        <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-600"></span>
+                                <div class="flex items-center gap-1.5">
+                                    <span id="apkVoiceNoteBadge" class="hidden text-[9px] font-bold px-2 py-0.5 bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-full items-center gap-1">
+                                        <i class="fa-solid fa-check-circle text-emerald-600 text-[9px]"></i> व्हॉइस जोडला
                                     </span>
-                                    <span id="apkVoiceRecordTimer" class="font-mono text-xs font-bold text-rose-600">00:00 / 00:30</span>
+                                    <i class="fa-solid fa-chevron-down text-[10px] text-slate-400 group-open:rotate-180 transition-transform"></i>
                                 </div>
-                                <button type="button" onclick="stopVoiceRecording()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold text-[10px] py-1 px-2 rounded-lg shadow-2xs transition flex items-center gap-1 cursor-pointer">
-                                    <i class="fa-solid fa-stop text-[9px]"></i> Stop &amp; Save
-                                </button>
-                            </div>
+                            </summary>
+                            <div class="px-3.5 pb-3 pt-1 border-t border-slate-100 space-y-2">
+                                <div class="grid grid-cols-2 gap-2">
+                                    <div>
+                                        <label class="w-full bg-slate-50 border border-slate-200 hover:border-emerald-500 py-2 px-2 rounded-xl text-xs font-semibold text-slate-700 flex items-center justify-center gap-1.5 cursor-pointer transition truncate">
+                                            <i class="fa-solid fa-camera text-emerald-600 text-xs"></i>
+                                            <span class="text-[11px]" id="apkPhotoBtnText">फोटो जोडा</span>
+                                            <input type="file" id="apkJobPhoto" accept="image/*" class="hidden" onchange="const f=this.files[0]; const t=document.getElementById('apkPhotoBtnText'); if(t && f){t.innerText=f.name.length>10?f.name.substring(0,8)+'...':f.name;}">
+                                        </label>
+                                    </div>
+                                    <div id="apkVoiceRecordPrompt">
+                                        <button type="button" onclick="startVoiceRecording()" class="w-full bg-slate-50 border border-slate-200 hover:border-emerald-500 py-2 px-2 rounded-xl text-xs font-semibold text-slate-700 flex items-center justify-center gap-1.5 cursor-pointer transition">
+                                            <i class="fa-solid fa-microphone text-rose-500 text-xs"></i>
+                                            <span class="text-[11px]">व्हॉइस रेकॉर्ड</span>
+                                        </button>
+                                    </div>
+                                </div>
 
-                            <!-- Audio Preview Player -->
-                            <div id="apkVoiceAudioPreviewCard" class="hidden p-2 bg-emerald-50/70 border border-emerald-200 rounded-lg space-y-1 transition">
-                                <div class="flex items-center justify-between text-xs">
-                                    <div class="flex items-center gap-1 text-[11px] font-bold text-emerald-900">
-                                        <i class="fa-solid fa-waveform-lines text-emerald-600"></i> व्हॉइस जोडला
-                                        <span id="apkVoiceAudioDurationBadge" class="text-[9px] font-mono text-emerald-800 bg-white px-1 py-0.2 rounded border border-emerald-200">00:00</span>
+                                <div id="apkVoiceRecordingActive" class="hidden p-2 bg-rose-50 border border-rose-200 rounded-lg items-center justify-between gap-2">
+                                    <div class="flex items-center gap-2">
+                                        <span class="relative flex h-2.5 w-2.5 shrink-0">
+                                            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+                                            <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-600"></span>
+                                        </span>
+                                        <span id="apkVoiceRecordTimer" class="font-mono text-xs font-bold text-rose-600">00:00 / 00:30</span>
                                     </div>
-                                    <button type="button" onclick="deleteVoiceNote()" class="text-[10px] text-rose-600 hover:text-rose-700 font-semibold cursor-pointer">
-                                        <i class="fa-solid fa-trash-can text-[9px]"></i> हटवा
+                                    <button type="button" onclick="stopVoiceRecording()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold text-[10px] py-1 px-2 rounded-lg shadow-2xs transition flex items-center gap-1 cursor-pointer">
+                                        <i class="fa-solid fa-stop text-[9px]"></i> Stop &amp; Save
                                     </button>
                                 </div>
-                                <div class="bg-white p-1.5 rounded-md border border-emerald-100 flex items-center gap-2">
-                                    <button type="button" onclick="togglePlayVoicePreview()" class="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs shrink-0 cursor-pointer">
-                                        <i id="apkVoicePlayIcon" class="fa-solid fa-play text-[9px]"></i>
-                                    </button>
-                                    <div class="flex-1 space-y-0.5">
-                                        <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden cursor-pointer" onclick="seekVoicePreview(event)">
-                                            <div id="apkVoiceProgressBar" class="bg-emerald-500 h-full w-0 rounded-full transition-all duration-100"></div>
+
+                                <div id="apkVoiceAudioPreviewCard" class="hidden p-2 bg-emerald-50/70 border border-emerald-200 rounded-lg space-y-1 transition">
+                                    <div class="flex items-center justify-between text-xs">
+                                        <div class="flex items-center gap-1 text-[11px] font-bold text-emerald-900">
+                                            <i class="fa-solid fa-waveform-lines text-emerald-600"></i> व्हॉइस जोडला
+                                            <span id="apkVoiceAudioDurationBadge" class="text-[9px] font-mono text-emerald-800 bg-white px-1 py-0.2 rounded border border-emerald-200">00:00</span>
                                         </div>
-                                        <div class="flex justify-between text-[8px] font-mono text-slate-400">
-                                            <span id="apkVoiceCurrentTime">00:00</span>
-                                            <span id="apkVoiceTotalTime">00:30</span>
+                                        <button type="button" onclick="deleteVoiceNote()" class="text-[10px] text-rose-600 hover:text-rose-700 font-semibold cursor-pointer">
+                                            <i class="fa-solid fa-trash-can text-[9px]"></i> हटवा
+                                        </button>
+                                    </div>
+                                    <div class="bg-white p-1.5 rounded-md border border-emerald-100 flex items-center gap-2">
+                                        <button type="button" onclick="togglePlayVoicePreview()" class="w-6 h-6 rounded-full bg-emerald-600 text-white flex items-center justify-center text-xs shrink-0 cursor-pointer">
+                                            <i id="apkVoicePlayIcon" class="fa-solid fa-play text-[9px]"></i>
+                                        </button>
+                                        <div class="flex-1 space-y-0.5">
+                                            <div class="w-full bg-slate-100 h-1.5 rounded-full overflow-hidden cursor-pointer" onclick="seekVoicePreview(event)">
+                                                <div id="apkVoiceProgressBar" class="bg-emerald-500 h-full w-0 rounded-full transition-all duration-100"></div>
+                                            </div>
+                                            <div class="flex justify-between text-[8px] font-mono text-slate-400">
+                                                <span id="apkVoiceCurrentTime">00:00</span>
+                                                <span id="apkVoiceTotalTime">00:30</span>
+                                            </div>
                                         </div>
                                     </div>
                                 </div>
                             </div>
-                        </div>
+                        </details>
 
                         <!-- Wallet Balance Deduction Option (APK) -->
-                        <div id="apkWalletDeductionBox" class="hidden p-2 bg-emerald-50 border border-emerald-300 rounded-xl space-y-0.5 text-xs">
+                        <div id="apkWalletDeductionBox" class="hidden p-3 bg-emerald-50 border border-emerald-300 rounded-2xl space-y-0.5 text-xs">
                             <label class="flex items-start gap-2 cursor-pointer">
                                 <input type="checkbox" id="apkUseWalletCheckbox" onchange="toggleApkWalletDeduction()" class="mt-0.5 text-emerald-600 focus:ring-emerald-500 rounded">
                                 <div>
@@ -2650,86 +2638,60 @@
                             </label>
                         </div>
 
-                        <!-- 7-Day Workmanship Guarantee Badge -->
-                        <div class="p-2 bg-gradient-to-r from-emerald-50 via-teal-50 to-blue-50 border border-emerald-200/80 rounded-xl flex items-center gap-2 shadow-2xs">
-                            <div class="w-7 h-7 rounded-lg bg-[#0b5f3a] text-white flex items-center justify-center text-sm shrink-0">
-                                🛡️
-                            </div>
-                            <div class="flex-1 min-w-0">
-                                <h5 class="font-extrabold text-[11px] text-emerald-950 flex items-center gap-1">
-                                    <span>100% Satisfaction Guarantee</span>
-                                    <span class="text-[8px] bg-emerald-200 text-emerald-900 font-bold px-1 rounded">7-Day Guarantee</span>
-                                </h5>
-                                <p class="text-[10px] text-slate-600 leading-tight truncate">
-                                    Free revisit within 7 days if any issue arises in our workmanship!
-                                </p>
-                            </div>
-                        </div>
-
-                        <!-- 1. Payment Method Selection Component -->
-                        <div class="rounded-2xl border border-slate-200 bg-white p-3 space-y-2.5 shadow-2xs">
-                            <div class="flex items-center justify-between border-b border-slate-100 pb-1.5">
-                                <label class="text-[11px] font-black text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-                                    <i class="fa-solid fa-credit-card text-emerald-600"></i>
-                                    <span>Payment Method</span>
-                                </label>
-                                <span class="text-[9px] bg-emerald-50 text-emerald-800 font-bold px-2 py-0.5 rounded-full border border-emerald-200 shadow-2xs">
-                                    Fast &amp; Secure
+                        <!-- CARD 5: Payment Method -->
+                        <div class="bg-white rounded-2xl border border-slate-200/75 p-3.5 space-y-2.5 shadow-2xs">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[11px] font-black text-slate-800 flex items-center gap-1.5">
+                                    <span class="w-5 h-5 rounded-md bg-emerald-50 text-emerald-700 flex items-center justify-center text-[10px] font-black">4</span>
+                                    पेमेंट पद्धत (Payment Method)
+                                </span>
+                                <span class="text-[9px] bg-emerald-50 text-emerald-800 font-bold px-2 py-0.5 rounded-full border border-emerald-200">
+                                    🔒 Secure
                                 </span>
                             </div>
 
                             <div class="space-y-2">
-                                <!-- Option 1: Pay Online -->
                                 <label id="paymentOptionOnlineLabel" class="cursor-pointer border-2 border-emerald-600 bg-emerald-50/40 rounded-xl p-2.5 flex items-start gap-2.5 transition relative block">
                                     <input type="radio" name="bookingPaymentMethod" id="paymentMethodOnlineRadio" value="online" checked onchange="updateBookingPaymentMethod('online')" class="mt-0.5 text-emerald-600 focus:ring-emerald-500 cursor-pointer">
                                     <div class="flex-1 min-w-0 leading-tight">
                                         <div class="flex items-center justify-between gap-1 flex-wrap">
-                                            <span class="text-xs font-black text-slate-900 flex items-center gap-1">
-                                                <span>Pay Online</span>
-                                                <span class="text-[10px] text-slate-500 font-normal">(Instant UPI / QR / NetBanking)</span>
-                                            </span>
-                                            <span class="text-[9px] bg-emerald-600 text-white font-black px-1.5 py-0.2 rounded-full uppercase tracking-wider shrink-0 shadow-2xs">
-                                                Fast &amp; Secure
-                                            </span>
+                                            <span class="text-xs font-black text-slate-900">Pay Online <span class="text-[10px] text-slate-500 font-normal">(UPI / QR / Card)</span></span>
+                                            <span class="text-[8.5px] bg-emerald-600 text-white font-black px-1.5 py-0.5 rounded-full uppercase">Fast</span>
                                         </div>
-                                        <p class="text-[10px] text-slate-500 mt-0.5">UPI (GPay / PhonePe / Paytm), Cards &amp; NetBanking</p>
-
-                                        <!-- Wallet Checkbox inside Pay Online -->
                                         <div id="bookingWalletOptionContainer" class="mt-2 pt-2 border-t border-emerald-200/60 flex items-center justify-between">
                                             <label class="flex items-center gap-1.5 cursor-pointer">
                                                 <input type="checkbox" id="bookingUseWalletCheckbox" onchange="handleBookingWalletToggle()" class="rounded text-emerald-600 focus:ring-emerald-500 cursor-pointer">
                                                 <span class="text-[11px] font-bold text-emerald-900 flex items-center gap-1">
                                                     <i class="fa-solid fa-wallet text-amber-500 text-xs"></i>
-                                                    <span>Use Wallet Balance (<span id="bookingWalletAvailableText">₹0</span> available)</span>
+                                                    <span>Use Wallet (<span id="bookingWalletAvailableText">₹0</span>)</span>
                                                 </span>
                                             </label>
                                         </div>
                                     </div>
                                 </label>
 
-                                <!-- Option 2: Pay After Service -->
                                 <label id="paymentOptionPayAfterLabel" class="cursor-pointer border-2 border-slate-200 hover:border-slate-300 bg-white rounded-xl p-2.5 flex items-start gap-2.5 transition relative block">
                                     <input type="radio" name="bookingPaymentMethod" id="paymentMethodPayAfterRadio" value="pay_after" onchange="updateBookingPaymentMethod('pay_after')" class="mt-0.5 text-emerald-600 focus:ring-emerald-500 cursor-pointer">
                                     <div class="flex-1 min-w-0 leading-tight">
-                                        <div class="flex items-center justify-between gap-1">
-                                            <span class="text-xs font-black text-slate-900">
-                                                Pay After Service <span class="text-[10px] text-slate-500 font-normal">(Cash / Direct UPI to Worker)</span>
-                                            </span>
-                                        </div>
-                                        <p class="text-[10px] text-slate-500 mt-0.5 leading-snug">
-                                            Pay directly once the job is completed to your satisfaction.
-                                        </p>
+                                        <span class="text-xs font-black text-slate-900 block">Pay After Service</span>
+                                        <span class="text-[10px] text-slate-500">काम पूर्ण झाल्यावर Cash किंवा थेट UPI ने पैसे द्या.</span>
                                     </div>
                                 </label>
                             </div>
                         </div>
 
-                        <!-- 3. Dynamic CTA Button -->
-                        <button type="submit" id="apkSubmitBtn" class="w-full bg-[#0b5f3a] hover:bg-[#094c2e] active:scale-[0.99] text-white font-extrabold text-sm py-3.5 px-5 rounded-xl shadow-md shadow-emerald-900/20 transition flex items-center justify-center gap-2 cursor-pointer">
-                            <i id="apkSubmitBtnIcon" class="fa-solid fa-shield-halved text-xs"></i>
-                            <span id="apkSubmitBtnText">Proceed to Pay ₹99 &amp; Confirm Booking</span>
-                        </button>
+                        <p class="text-center text-[10px] text-slate-500 font-semibold pb-2">
+                            🛡️ 100% Satisfaction • 7-Day Free Revisit Guarantee
+                        </p>
                     </form>
+                </div>
+
+                <!-- Sticky Bottom Checkout CTA Bar -->
+                <div class="px-4 py-3 bg-white border-t border-slate-200 shrink-0 shadow-[0_-4px_16px_rgba(15,23,42,0.06)]">
+                    <button type="submit" form="apkBookingForm" id="apkSubmitBtn" class="w-full bg-gradient-to-r from-[#094d2e] to-emerald-600 hover:brightness-110 active:scale-[0.99] text-white font-extrabold text-sm py-3.5 px-5 rounded-2xl shadow-lg shadow-emerald-900/20 transition flex items-center justify-center gap-2 cursor-pointer">
+                        <i id="apkSubmitBtnIcon" class="fa-solid fa-shield-halved text-xs"></i>
+                        <span id="apkSubmitBtnText">Proceed to Pay ₹99 &amp; Confirm Booking</span>
+                    </button>
                 </div>
             </div>
         </div>
