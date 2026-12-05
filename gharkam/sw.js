@@ -1,9 +1,9 @@
 // =========================================================
 // SpeedyHome Progressive Web App (PWA) Service Worker
-// Cache Version: speedyhome-pwa-v82
+// Cache Version: speedyhome-pwa-v83
 // =========================================================
 
-const CACHE_NAME = 'speedyhome-pwa-v82';
+const CACHE_NAME = 'speedyhome-pwa-v83';
 
 const STATIC_ASSETS = [
     './',
@@ -164,16 +164,20 @@ self.addEventListener('notificationclick', (event) => {
         ? event.notification.data.url
         : './index.html';
 
+    const callAction = (event.action === 'accept_call' || event.action === 'reject_call') ? event.action : null;
+    const notifOrderId = (event.notification.data && event.notification.data.orderId) ? event.notification.data.orderId : null;
+
     event.waitUntil(
         clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
-            // Check if there is already an open window matching the target
             for (let i = 0; i < windowClients.length; i++) {
                 const client = windowClients[i];
-                if (client.url.includes(targetUrl) && 'focus' in client) {
+                if ((client.url.includes(targetUrl) || client.url.includes('/gharkam/')) && 'focus' in client) {
+                    if (callAction) {
+                        client.postMessage({ type: 'CALL_ACTION', action: callAction, orderId: notifOrderId });
+                    }
                     return client.focus();
                 }
             }
-            // If not open, launch the window
             if (clients.openWindow) {
                 return clients.openWindow(targetUrl);
             }

@@ -109,6 +109,7 @@ const SpeedyHomeCallMasking = (function () {
 
     function playRingtoneBeep() {
         stopRingtoneBeep();
+        dismissIncomingCallNotification();
         const beep = () => {
             try {
                 const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -194,6 +195,55 @@ const SpeedyHomeCallMasking = (function () {
             ov.classList.remove('hidden');
             ov.classList.add('flex');
         }
+    }
+
+    function requestCallPermissionsUpfront() {
+        try {
+            if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+                Notification.requestPermission().catch(() => {});
+            }
+        } catch (e) {}
+    }
+
+    function triggerIncomingCallNotification(peerLabel, orderId) {
+        const title = `📞 इनकमिंग कॉल: ${peerLabel}`;
+        const body = 'SpeedyHome मास्क व्हॉइस कॉल • उचलण्यासाठी टॅप करा';
+        try {
+            if (window.SpeedyHomeCallBridge && typeof window.SpeedyHomeCallBridge.showIncomingCallNotification === 'function') {
+                window.SpeedyHomeCallBridge.showIncomingCallNotification(title, body, String(orderId || ''));
+            }
+        } catch (e) {}
+        try {
+            if ('serviceWorker' in navigator && navigator.serviceWorker.controller) {
+                navigator.serviceWorker.controller.postMessage({
+                    type: 'SHOW_NOTIFICATION',
+                    title: title,
+                    options: {
+                        body: body,
+                        tag: 'speedyhome-incoming-call',
+                        renotify: true,
+                        requireInteraction: true,
+                        vibrate: [500, 250, 500, 250, 500],
+                        data: { orderId: orderId, isCall: true, url: window.location.href },
+                        actions: [
+                            { action: 'accept_call', title: '🟢 कॉल उचला' },
+                            { action: 'reject_call', title: '🔴 नकार द्या' }
+                        ]
+                    }
+                });
+            } else if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+                const n = new Notification(title, { body: body, tag: 'speedyhome-incoming-call', requireInteraction: true });
+                n.onclick = () => { window.focus(); n.close(); };
+            }
+        } catch (e) {}
+    }
+
+    function dismissIncomingCallNotification() {
+        try {
+            if (window.SpeedyHomeCallBridge && typeof window.SpeedyHomeCallBridge.dismissIncomingCallNotification === 'function') {
+                window.SpeedyHomeCallBridge.dismissIncomingCallNotification();
+            }
+        } catch (e) {}
     }
 
     function cleanupPeer() {
@@ -378,6 +428,7 @@ const SpeedyHomeCallMasking = (function () {
 
     function listenForIncomingCalls(orderId, myRole) {
         if (!orderId || typeof database === 'undefined') return;
+        requestCallPermissionsUpfront();
         if (listeningOrderId === orderId && callRefListener) return;
 
         if (listeningOrderId && callRefListener) {
@@ -397,6 +448,7 @@ const SpeedyHomeCallMasking = (function () {
                 const peerLabel = data.callerRole === 'customer' ? 'ग्राहक (Customer)' : 'कारागीर (Partner)';
                 showOverlay(peerLabel, '📞 इनकमिंग मास्क व्हॉइस कॉल...', true);
                 playRingtoneBeep();
+                triggerIncomingCallNotification(peerLabel, orderId);
                 const acceptBtn = document.getElementById('speedyRtcAcceptBtn');
                 if (acceptBtn) {
                     acceptBtn.onclick = () => acceptIncomingCall(orderId, myRole, data);
@@ -417,6 +469,20 @@ const SpeedyHomeCallMasking = (function () {
                 cleanupPeer();
                 if (typeof window.showSpeedyToast === 'function') {
                     window.showSpeedyToast(data.status === 'rejected' ? '📵 कॉल नाकारला गेला.' : '📵 कॉल समाप्त झाला.', 'info');
+                }
+            }
+        });
+    }
+
+
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+        navigator.serviceWorker.addEventListener('message', (event) => {
+            if (event.data && event.data.type === 'CALL_ACTION') {
+                if (event.data.action === 'accept_call') {
+                    const btn = document.getElementById('speedyRtcAcceptBtn');
+                    if (btn) btn.click();
+                } else if (event.data.action === 'reject_call') {
+                    rejectIncomingCall();
                 }
             }
         });

@@ -3,6 +3,14 @@ package com.speedyhome.app;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.media.AudioAttributes;
+import android.media.RingtoneManager;
+import android.webkit.JavascriptInterface;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
@@ -71,6 +79,8 @@ public class MainActivity extends Activity {
         // Native app interface bridge for reliable web-app detection
         webView.addJavascriptInterface(new Object(), "SpeedyHomeNative");
         webView.addJavascriptInterface(new Object(), "GharmitraNative");
+        webView.addJavascriptInterface(new CallNotificationBridge(), "SpeedyHomeCallBridge");
+        createIncomingCallNotificationChannel();
 
         // Enable third-party cookies for payment gateways and banking authentication
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
@@ -229,12 +239,15 @@ public class MainActivity extends Activity {
 
     private void requestAppPermissions() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            String[] permissions = new String[]{
-                    Manifest.permission.ACCESS_FINE_LOCATION,
-                    Manifest.permission.ACCESS_COARSE_LOCATION,
-                    Manifest.permission.CAMERA,
-                    Manifest.permission.RECORD_AUDIO
-            };
+            java.util.List<String> permList = new java.util.ArrayList<>();
+            permList.add(Manifest.permission.ACCESS_FINE_LOCATION);
+            permList.add(Manifest.permission.ACCESS_COARSE_LOCATION);
+            permList.add(Manifest.permission.CAMERA);
+            permList.add(Manifest.permission.RECORD_AUDIO);
+            if (Build.VERSION.SDK_INT >= 33) {
+                permList.add("android.permission.POST_NOTIFICATIONS");
+            }
+            String[] permissions = permList.toArray(new String[0]);
             boolean need = false;
             for (String perm : permissions) {
                 if (checkSelfPermission(perm) != PackageManager.PERMISSION_GRANTED) {
@@ -294,6 +307,73 @@ public class MainActivity extends Activity {
             webView.goBack();
         } else {
             super.onBackPressed();
+        }
+    }
+
+    private static final String CALL_CHANNEL_ID = "speedyhome_incoming_calls_v1";
+    private static final int CALL_NOTIFICATION_ID = 9001;
+
+    private void createIncomingCallNotificationChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel channel = new NotificationChannel(
+                    CALL_CHANNEL_ID,
+                    "Incoming Voice Calls",
+                    NotificationManager.IMPORTANCE_HIGH
+            );
+            channel.setDescription("WhatsApp-style incoming masked voice call alerts");
+            channel.enableVibration(true);
+            channel.setVibrationPattern(new long[]{0, 500, 250, 500, 250, 500});
+            channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+            Uri ringtoneUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+            AudioAttributes audioAttrs = new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build();
+            channel.setSound(ringtoneUri, audioAttrs);
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) nm.createNotificationChannel(channel);
+        }
+    }
+
+    public class CallNotificationBridge {
+        @JavascriptInterface
+        public void showIncomingCallNotification(final String title, final String body, final String orderId) {
+            runOnUiThread(() -> {
+                try {
+                    NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                    if (nm == null) return;
+                    Intent openIntent = new Intent(MainActivity.this, MainActivity.class);
+                    openIntent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NEW_TASK);
+                    int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_IMMUTABLE : 0);
+                    PendingIntent fullScreenPi = PendingIntent.getActivity(MainActivity.this, 101, openIntent, flags);
+
+                    Notification.Builder builder = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+                            ? new Notification.Builder(MainActivity.this, CALL_CHANNEL_ID)
+                            : new Notification.Builder(MainActivity.this);
+
+                    builder.setSmallIcon(R.mipmap.ic_launcher)
+                            .setContentTitle(title != null ? title : "SpeedyHome Incoming Call")
+                            .setContentText(body != null ? body : "Tap to answer masked voice call")
+                            .setPriority(Notification.PRIORITY_MAX)
+                            .setCategory(Notification.CATEGORY_CALL)
+                            .setOngoing(true)
+                            .setAutoCancel(true)
+                            .setContentIntent(fullScreenPi)
+                            .setFullScreenIntent(fullScreenPi, true);
+
+                    nm.notify(CALL_NOTIFICATION_ID, builder.build());
+                } catch (Exception ignored) {}
+            });
+        }
+
+        @JavascriptInterface
+        public void dismissIncomingCallNotification() {
+            runOnUiThread(() -> {
+                try {
+                    NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+                    if (nm != null) nm.cancel(CALL_NOTIFICATION_ID);
+                } catch (Exception ignored) {}
+            });
         }
     }
 }
