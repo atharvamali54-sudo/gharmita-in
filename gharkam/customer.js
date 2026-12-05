@@ -3486,6 +3486,7 @@ _Sent securely via SpeedyHome Family Safety Shield._`;
         }
 
         function renderCustomerOrdersList(orders, searchedMobile) {
+            window._customerOrdersCache = orders || {};
             const container = document.getElementById('ordersListContainer');
             const desktopContainer = document.getElementById('desktopOrdersListContainer');
             if (!container && !desktopContainer) return;
@@ -3723,6 +3724,14 @@ _Sent securely via SpeedyHome Family Safety Shield._`;
                                     <i class="fa-solid fa-star text-[10px]"></i> Rate Worker
                                 </button>
                             ` : ''}
+                            ${isCompleted ? `
+                                <button type="button" onclick="openCustomerOrderInvoice('${orderId}')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-1 px-3 rounded-lg text-[11px] transition cursor-pointer">
+                                    🧾 बिल / PDF
+                                </button>
+                            ` : ''}
+                            <button type="button" onclick="rebookCustomerOrder('${orderId}')" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-1 px-3 rounded-lg text-[11px] transition cursor-pointer">
+                                🔄 पुन्हा बुक करा
+                            </button>
                             <button onclick="trackSelectedOrder('${orderId}')" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-1 px-3 rounded-lg text-[11px] transition">
                                 View Details
                             </button>
@@ -5606,3 +5615,148 @@ function closeAiCareSupportModal() {
 
 window.openAiCareSupportModal = openAiCareSupportModal;
 window.closeAiCareSupportModal = closeAiCareSupportModal;
+
+// =========================================================
+// Quick Time Slots, Promo Code, Re-book & Customer PDF Bill
+// =========================================================
+function selectCustomerTimeSlot(slotType) {
+    const now = new Date();
+    const pad = (n) => String(n).padStart(2, '0');
+    const formatDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
+    let targetDate = formatDate(now);
+    let targetTime = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+
+    if (slotType === 'now') {
+        const soon = new Date(now.getTime() + 15 * 60000);
+        targetDate = formatDate(soon);
+        targetTime = `${pad(soon.getHours())}:${pad(soon.getMinutes())}`;
+    } else if (slotType === 'afternoon') {
+        targetTime = '14:00';
+    } else if (slotType === 'evening') {
+        targetTime = '17:30';
+    } else if (slotType === 'tomorrow') {
+        const tmr = new Date(now.getTime() + 86400000);
+        targetDate = formatDate(tmr);
+        targetTime = '10:00';
+    }
+
+    ['bookingDate', 'apkBookingDate'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.value = targetDate;
+    });
+    ['bookingTime', 'apkBookingTime'].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.value = targetTime;
+    });
+
+    if (typeof window.showSpeedyToast === 'function') {
+        window.showSpeedyToast(`✅ स्लॉट निवडला: ${targetDate} (${targetTime})`, 'success');
+    }
+}
+window.selectCustomerTimeSlot = selectCustomerTimeSlot;
+
+function applyCustomerPromoCode() {
+    const input = document.getElementById('customerPromoCodeInput');
+    const statusEl = document.getElementById('customerPromoStatusText');
+    const code = (input ? input.value : '').trim().toUpperCase();
+    const validCodes = ['PUNE50', 'SPEEDY50', 'FIRST50', 'WELCOME'];
+
+    if (!code) {
+        alert('कृपया प्रोमो कोड टाका (उदा. PUNE50).');
+        return;
+    }
+    if (validCodes.includes(code)) {
+        window._appliedCustomerPromoCode = code;
+        if (statusEl) {
+            statusEl.className = 'text-[11px] font-bold text-emerald-700';
+            statusEl.innerText = `🎉 कोड ${code} लागू झाला! पहिल्या बुकिंग लाभासाठी नोंदवले आहे.`;
+            statusEl.classList.remove('hidden');
+        }
+        alert(`🎉 प्रोमो कोड ${code} लागू झाला!`);
+    } else {
+        window._appliedCustomerPromoCode = null;
+        if (statusEl) {
+            statusEl.className = 'text-[11px] font-bold text-rose-600';
+            statusEl.innerText = '❌ हा प्रोमो कोड वैध नाही. PUNE50 किंवा FIRST50 वापरा.';
+            statusEl.classList.remove('hidden');
+        }
+    }
+}
+window.applyCustomerPromoCode = applyCustomerPromoCode;
+
+function rebookCustomerOrder(orderId) {
+    const ord = (window._customerOrdersCache && window._customerOrdersCache[orderId]) || currentTrackedOrderData;
+    if (!ord) return;
+
+    if (ord.service) {
+        ['serviceSelect', 'apkServiceSelect'].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.value = ord.service;
+        });
+    }
+    if (ord.area) {
+        ['areaSelect', 'apkAreaSelect'].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.value = ord.area;
+        });
+    }
+    if (ord.address) {
+        ['customerAddress', 'apkCustomerAddress'].forEach((id) => {
+            const el = document.getElementById(id);
+            if (el) el.value = ord.address;
+        });
+    }
+
+    if (typeof closeMyOrdersModal === 'function') closeMyOrdersModal();
+    selectCustomerTimeSlot('now');
+    const form = document.getElementById('bookingForm') || document.getElementById('apkBookingForm');
+    if (form) form.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    alert(`🔄 ${ord.service || 'सर्व्हिस'} ची माहिती भरली आहे! आता फक्त पुष्टी करा.`);
+}
+window.rebookCustomerOrder = rebookCustomerOrder;
+
+function openCustomerOrderInvoice(orderId) {
+    const ord = (window._customerOrdersCache && window._customerOrdersCache[orderId]) || currentTrackedOrderData;
+    const modal = document.getElementById('customerInvoiceModal');
+    const body = document.getElementById('customerInvoiceBody');
+    if (!ord || !modal || !body) return;
+
+    const shortId = '#' + String(orderId || '').slice(-6).toUpperCase();
+    const matCost = Number(ord.materialCost || 0);
+    const totalAmt = Number(ord.finalAmount || ord.orderAmount || 0);
+    const laborAmt = typeof ord.laborAmount === 'number' ? ord.laborAmount : Math.max(0, totalAmt - matCost);
+    const mins = Number(ord.totalWorkMinutes || 0);
+
+    body.innerHTML = `
+        <div class="flex justify-between border-b border-slate-200 pb-2">
+            <span><strong>ऑर्डर ID:</strong> <span class="font-mono">${escapeHtml(shortId)}</span></span>
+            <span><strong>तारीख:</strong> ${escapeHtml(ord.date || '-')}</span>
+        </div>
+        <p><strong>ग्राहक:</strong> ${escapeHtml(ord.customerName || '-')}</p>
+        <p><strong>पत्ता:</strong> ${escapeHtml(ord.address || '-')}</p>
+        <p><strong>सर्व्हिस:</strong> ${escapeHtml(ord.service || '-')}</p>
+        <p><strong>कामगार:</strong> ${escapeHtml(ord.workerName || 'SpeedyHome Partner')}</p>
+        <div class="border-t border-slate-200 pt-2 space-y-1">
+            <div class="flex justify-between"><span>कामाचा वेळ:</span><strong>${mins > 0 ? mins + ' मिनिटे' : '-'}</strong></div>
+            <div class="flex justify-between"><span>मजुरी (Labor):</span><strong>₹${laborAmt}</strong></div>
+            <div class="flex justify-between"><span>साहित्य (${escapeHtml(ord.materialItems || 'काहीही नाही')}):</span><strong>₹${matCost}</strong></div>
+            <div class="flex justify-between text-sm font-black text-emerald-700 border-t border-slate-200 pt-1.5">
+                <span>एकूण बिल:</span><span>₹${totalAmt || (laborAmt + matCost)}</span>
+            </div>
+        </div>
+        <p class="text-[11px] text-slate-500 pt-1"><strong>पेमेंट स्थिती:</strong> ${escapeHtml(ord.paymentStatus || 'Settled')}</p>
+    `;
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+window.openCustomerOrderInvoice = openCustomerOrderInvoice;
+
+function closeCustomerOrderInvoice() {
+    const modal = document.getElementById('customerInvoiceModal');
+    if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+    }
+}
+window.closeCustomerOrderInvoice = closeCustomerOrderInvoice;

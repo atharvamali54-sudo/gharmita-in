@@ -4902,6 +4902,56 @@
     "Resume Work (OTP)",
     "Resume Work (OTP)",
     "Resume Work (OTP)"
+  ],
+  "वेळेचा स्लॉट निवडा (QUICK SLOTS)": [
+    "Choose Time Slot (QUICK SLOTS)",
+    "वेळेचा स्लॉट निवडा (QUICK SLOTS)",
+    "समय स्लॉट चुनें (QUICK SLOTS)"
+  ],
+  "🎁 प्रोमो / कूपन कोड (OPTIONAL)": [
+    "🎁 Promo / Coupon Code (OPTIONAL)",
+    "🎁 प्रोमो / कूपन कोड (OPTIONAL)",
+    "🎁 प्रोमो / कूपन कोड (OPTIONAL)"
+  ],
+  "उदा. PUNE50 किंवा FIRST50": [
+    "e.g. PUNE50 or FIRST50",
+    "उदा. PUNE50 किंवा FIRST50",
+    "उदा. PUNE50 या FIRST50"
+  ],
+  "SpeedyHome अधिकृत बिल": [
+    "SpeedyHome Official Invoice",
+    "SpeedyHome अधिकृत बिल",
+    "SpeedyHome आधिकारिक बिल"
+  ],
+  "प्रिंट / PDF सेव्ह": [
+    "Print / Save PDF",
+    "प्रिंट / PDF सेव्ह",
+    "प्रिंट / PDF सेव"
+  ],
+  "🧾 बिल / PDF": [
+    "🧾 Bill / PDF",
+    "🧾 बिल / PDF",
+    "🧾 बिल / PDF"
+  ],
+  "🔄 पुन्हा बुक करा": [
+    "🔄 Re-book",
+    "🔄 पुन्हा बुक करा",
+    "🔄 फिर से बुक करें"
+  ],
+  "पुणेकरांचा विश्वास (Verified Pune Reviews)": [
+    "Trusted by Pune (Verified Pune Reviews)",
+    "पुणेकरांचा विश्वास (Verified Pune Reviews)",
+    "पुणे का भरोसा (Verified Pune Reviews)"
+  ],
+  "कृपया प्रोमो कोड टाका (उदा. PUNE50).": [
+    "Please enter a promo code (e.g. PUNE50).",
+    "कृपया प्रोमो कोड टाका (उदा. PUNE50).",
+    "कृपया प्रोमो कोड दर्ज करें (उदा. PUNE50)."
+  ],
+  "❌ हा प्रोमो कोड वैध नाही. PUNE50 किंवा FIRST50 वापरा.": [
+    "❌ Invalid promo code. Use PUNE50 or FIRST50.",
+    "❌ हा प्रोमो कोड वैध नाही. PUNE50 किंवा FIRST50 वापरा.",
+    "❌ यह प्रोमो कोड अमान्य है। PUNE50 या FIRST50 का उपयोग करें।"
   ]
 };
     const AREAS = {
