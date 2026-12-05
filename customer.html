@@ -1950,7 +1950,7 @@
                     <button type="button" onclick="setCustomerQuickRechargeAmount(1000, 'apk')" class="py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-700 font-bold text-xs transition">+₹1000</button>
                 </div>
                 <div class="flex gap-2">
-                    <input type="number" id="apkCustomerRechargeAmountInput" min="1" step="1" placeholder="रक्कम टाका (उदा. 180)" class="flex-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-emerald-500">
+                    <input type="number" id="apkCustomerRechargeAmountInput" min="1" step="1" value="180" placeholder="रक्कम टाका (उदा. 180)" class="flex-1 px-3 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-emerald-500">
                     <button type="button" id="apkCustomerRechargeBtn" onclick="submitCustomerWalletRecharge('apk')" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs rounded-xl shadow-md shadow-emerald-600/20 transition active:scale-95 shrink-0">
                         पैसे जोडा (Pay)
                     </button>
@@ -2953,9 +2953,9 @@
     <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
     <script src="js/firebase.js?v=43"></script>
     <script src="js/call-masking.js?v=43"></script>
-    <script src="js/customer.js?v=63"></script>
-    <script src="js/pwa.js?v=63"></script>
-    <script src="js/i18n.js?v=1"></script>
+    <script src="js/customer.js?v=66"></script>
+    <script src="js/pwa.js?v=66"></script>
+    <script src="js/i18n.js?v=4"></script>
 
     <!-- Customer Wallet & VIP Rewards Modal -->
     <div id="customerWalletModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden items-center justify-center p-4 z-50">
@@ -3000,7 +3000,7 @@
                     <button type="button" onclick="setCustomerQuickRechargeAmount(1000, 'web')" class="py-2 rounded-xl border border-slate-200 bg-white hover:bg-slate-100 text-slate-700 font-bold text-xs transition cursor-pointer">+₹1000</button>
                 </div>
                 <div class="flex gap-2">
-                    <input type="number" id="customerRechargeAmountInput" min="1" step="1" placeholder="रक्कम टाका (उदा. 180)" class="flex-1 px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-emerald-500">
+                    <input type="number" id="customerRechargeAmountInput" min="1" step="1" value="180" placeholder="रक्कम टाका (उदा. 180)" class="flex-1 px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-800 outline-none focus:ring-2 focus:ring-emerald-500">
                     <button type="button" id="customerRechargeBtn" onclick="submitCustomerWalletRecharge('web')" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm rounded-xl shadow-md shadow-emerald-600/20 transition active:scale-95 shrink-0 cursor-pointer">
                         पैसे जोडा (Pay)
                     </button>

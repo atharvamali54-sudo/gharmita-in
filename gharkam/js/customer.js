@@ -4450,6 +4450,9 @@ function getActiveCustomerMobileForWallet() {
     if (typeof customerProfile !== 'undefined' && customerProfile && customerProfile.mobile) {
         mob = customerProfile.mobile;
     }
+    if (!mob && typeof getLoggedInCustomerMobile === 'function') {
+        mob = getLoggedInCustomerMobile();
+    }
     if (!mob) {
         const apkMob = document.getElementById('apkCustomerMobile')?.value;
         const webMob = document.getElementById('customerMobile')?.value;
@@ -4537,6 +4540,10 @@ function updateCustomerWalletUI() {
     if (apkDeductBal) apkDeductBal.innerText = balText;
     const apkProfBal = document.getElementById('apkProfileWalletBal');
     if (apkProfBal) apkProfBal.innerText = balText;
+    const apkMoneyBalEl = document.getElementById('apkMoneyBalance');
+    if (apkMoneyBalEl) apkMoneyBalEl.innerText = balText;
+    const warnBalEl = document.getElementById('warningCurrentWalletBalance');
+    if (warnBalEl) warnBalEl.innerText = balText;
 
     if (customerWalletBalance > 0) {
         if (webDeductBox) webDeductBox.classList.remove('hidden');
@@ -4822,12 +4829,24 @@ function submitCustomerWalletRecharge(mode) {
         return;
     }
 
-    const cleanMobile = (typeof getActiveCustomerMobileForWallet === 'function' ? getActiveCustomerMobileForWallet() : '') ||
+    let cleanMobile = (typeof getActiveCustomerMobileForWallet === 'function' ? getActiveCustomerMobileForWallet() : '') ||
         (typeof getLoggedInCustomerMobile === 'function' ? getLoggedInCustomerMobile() : '');
 
     if (!cleanMobile || cleanMobile.length !== 10) {
-        alert('कृपया आधी लॉगिन करा किंवा बुकिंग फॉर्ममध्ये अचूक १० अंकी मोबाईल नंबर टाका!');
-        return;
+        const enteredMob = prompt('वॉलेट रिचार्जसाठी कृपया तुमचा १० अंकी मोबाईल नंबर टाका:');
+        const digits = String(enteredMob || '').replace(/\D/g, '').slice(-10);
+        if (digits.length === 10) {
+            cleanMobile = digits;
+            try { localStorage.setItem('gharmitra_customer_mobile', cleanMobile); } catch (e) {}
+            const webMobEl = document.getElementById('customerMobile');
+            if (webMobEl && !webMobEl.value) webMobEl.value = cleanMobile;
+            const apkMobEl = document.getElementById('apkCustomerMobile');
+            if (apkMobEl && !apkMobEl.value) apkMobEl.value = cleanMobile;
+            if (typeof loadCustomerWalletAndVip === 'function') loadCustomerWalletAndVip(cleanMobile);
+        } else {
+            alert('कृपया आधी लॉगिन करा किंवा बुकिंग फॉर्ममध्ये अचूक १० अंकी मोबाईल नंबर टाका!');
+            return;
+        }
     }
 
     if (typeof Razorpay === 'undefined') {
@@ -4841,29 +4860,41 @@ function submitCustomerWalletRecharge(mode) {
         btnEl.textContent = 'प्रतीक्षा करा...';
     }
 
+    document.body.classList.remove('screen-protected-blur');
     const custNameEl = document.getElementById(isApk ? 'apkCustomerName' : 'customerName');
-    const custName = (custNameEl && custNameEl.value ? custNameEl.value.trim() : '') || 'SpeedyHome Customer';
+    const custName = (custNameEl && custNameEl.value ? custNameEl.value.trim() : '') ||
+        (typeof customerProfile !== 'undefined' && customerProfile && (customerProfile.fullName || customerProfile.name)) ||
+        'SpeedyHome Customer';
+    const custEmail = (typeof customerProfile !== 'undefined' && customerProfile && customerProfile.email) || 'care@speedyhome.online';
     const rzpKey = window.RAZORPAY_KEY_ID || 'rzp_live_TfQXrLjDz1z9nO';
+
+    const restoreBtn = () => {
+        if (btnEl) {
+            btnEl.disabled = false;
+            btnEl.textContent = origBtnText;
+        }
+    };
 
     const options = {
         key: rzpKey,
-        amount: amount * 100,
+        amount: Math.round(amount * 100),
         currency: 'INR',
         name: 'SpeedyHome Wallet',
         description: `Customer Wallet Recharge - ₹${amount}`,
         prefill: {
             name: custName,
-            contact: cleanMobile
+            contact: cleanMobile,
+            email: custEmail
         },
         config: {
             display: {
                 blocks: {
                     upi: {
-                        name: 'UPI QR / App (Google Pay / PhonePe)',
+                        name: 'Pay via UPI / QR (GPay, PhonePe, Paytm)',
                         instruments: [{ method: 'upi' }]
                     }
                 },
-                sequence: ['block.upi', 'block.card', 'block.netbanking'],
+                sequence: ['block.upi', 'block.other'],
                 preferences: { show_default_blocks: true }
             }
         },
@@ -4874,13 +4905,26 @@ function submitCustomerWalletRecharge(mode) {
                     throw new Error('Firebase database not initialized');
                 }
                 const walletRef = database.ref(`customers/${cleanMobile}/walletBalance`);
-                const txnResult = await walletRef.transaction((current) => {
-                    return Number(current || 0) + amount;
-                });
-                const updatedBalance = txnResult && txnResult.snapshot ? Number(txnResult.snapshot.val() || 0) : (Number(customerWalletBalance || 0) + amount);
+                let updatedBalance = Number(customerWalletBalance || 0) + amount;
+                try {
+                    const txnResult = await walletRef.transaction((current) => {
+                        return (Number(current) || 0) + amount;
+                    });
+                    if (txnResult && txnResult.committed && txnResult.snapshot) {
+                        updatedBalance = Number(txnResult.snapshot.val() || 0);
+                    } else {
+                        const curSnap = await walletRef.once('value');
+                        updatedBalance = (Number(curSnap.val()) || 0) + amount;
+                        await walletRef.set(updatedBalance);
+                    }
+                } catch (txnErr) {
+                    const curSnap = await walletRef.once('value');
+                    updatedBalance = (Number(curSnap.val()) || 0) + amount;
+                    await walletRef.set(updatedBalance);
+                }
 
                 await database.ref(`customers/${cleanMobile}/walletTransactions`).push({
-                    type: 'credit',
+                    type: 'CREDIT',
                     amount: amount,
                     reason: `Wallet Recharge (${response.razorpay_payment_id || 'Razorpay'})`,
                     paymentId: response.razorpay_payment_id || '',
@@ -4895,45 +4939,51 @@ function submitCustomerWalletRecharge(mode) {
                 if (updatedBalance >= 180) {
                     hideCustomerWalletWarningBanner();
                 }
-                if (inputEl) inputEl.value = '';
+                if (inputEl) inputEl.value = '180';
+                if (!isApk && typeof openCustomerWalletModal === 'function') {
+                    openCustomerWalletModal();
+                }
                 alert(`✅ ₹${amount} तुमच्या वॉलेटमध्ये यशस्वीरित्या जमा झाले आहेत!\nनवीन बॅलन्स: ₹${updatedBalance}`);
             } catch (err) {
                 console.error('Customer wallet recharge DB error:', err);
+                if (!isApk && typeof openCustomerWalletModal === 'function') {
+                    openCustomerWalletModal();
+                }
                 alert('❌ पेमेंट झाले पण वॉलेट अपडेट करताना त्रुटी आली: ' + (err.message || err));
             } finally {
-                if (btnEl) {
-                    btnEl.disabled = false;
-                    btnEl.textContent = origBtnText;
-                }
+                restoreBtn();
             }
         },
         modal: {
             ondismiss: function () {
-                if (btnEl) {
-                    btnEl.disabled = false;
-                    btnEl.textContent = origBtnText;
+                restoreBtn();
+                if (!isApk && typeof openCustomerWalletModal === 'function') {
+                    openCustomerWalletModal();
                 }
             }
         }
     };
 
     try {
+        if (!isApk && typeof closeCustomerWalletModal === 'function') {
+            closeCustomerWalletModal();
+        }
         const rzp = new Razorpay(options);
         rzp.on('payment.failed', function (resp) {
-            alert('❌ पेमेंट अयशस्वी झाले: ' + (resp && resp.error && resp.error.description ? resp.error.description : 'कृपया पुन्हा प्रयत्न करा.'));
-            if (btnEl) {
-                btnEl.disabled = false;
-                btnEl.textContent = origBtnText;
+            restoreBtn();
+            if (!isApk && typeof openCustomerWalletModal === 'function') {
+                openCustomerWalletModal();
             }
+            alert('❌ पेमेंट अयशस्वी झाले: ' + (resp && resp.error && resp.error.description ? resp.error.description : 'कृपया पुन्हा प्रयत्न करा.'));
         });
         rzp.open();
     } catch (openErr) {
         console.error('Razorpay open error:', openErr);
-        alert('❌ Razorpay उघडताना त्रुटी आली.');
-        if (btnEl) {
-            btnEl.disabled = false;
-            btnEl.textContent = origBtnText;
+        restoreBtn();
+        if (!isApk && typeof openCustomerWalletModal === 'function') {
+            openCustomerWalletModal();
         }
+        alert('❌ Razorpay उघडताना त्रुटी आली.');
     }
 }
 window.submitCustomerWalletRecharge = submitCustomerWalletRecharge;
