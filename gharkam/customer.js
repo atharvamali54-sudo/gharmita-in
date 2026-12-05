@@ -5924,21 +5924,32 @@ function toggleApkAvailableWorkersOnly() {
 window.toggleApkAvailableWorkersOnly = toggleApkAvailableWorkersOnly;
 
 function renderApkProfessionalsList() {
+    const sectionEl = document.getElementById('apkProfessionalsSection');
     const listEl = document.getElementById('apkProfessionalsList');
     const countBadge = document.getElementById('apkAvailableWorkersCountBadge');
     if (!listEl) return;
 
-    const all = window._apkWorkersCache || [];
+    const q = (window._apkSearchQuery || '').trim().toLowerCase();
+    if (!q) {
+        if (sectionEl) sectionEl.classList.add('hidden');
+        return;
+    }
+    if (sectionEl) sectionEl.classList.remove('hidden');
+
+    const all = (window._apkWorkersCache || []).filter(w => w.isDutyOn === true && w.statusKey !== 'offline');
     const availableCount = all.filter(w => w.statusKey === 'available').length;
     if (countBadge) {
-        countBadge.innerText = `${availableCount} Available`;
+        countBadge.innerText = `${availableCount} On Duty`;
     }
 
     const activeCat = (window._apkActiveProCategory || 'all').toLowerCase();
     const filtered = all.filter(w => {
         if (window._apkAvailableOnlyFilter && w.statusKey !== 'available') return false;
-        const q = (window._apkSearchQuery || '').trim().toLowerCase();
-        if (q && !String(w.name || '').toLowerCase().includes(q) && !String(w.service || '').toLowerCase().includes(q) && !String(w.area || '').toLowerCase().includes(q)) {
+        if (
+            !String(w.name || '').toLowerCase().includes(q) &&
+            !String(w.service || '').toLowerCase().includes(q) &&
+            !String(w.area || '').toLowerCase().includes(q)
+        ) {
             return false;
         }
         if (activeCat !== 'all' && w.categoryKey !== activeCat && !String(w.service || '').toLowerCase().includes(activeCat)) {
@@ -5950,8 +5961,8 @@ function renderApkProfessionalsList() {
     if (filtered.length === 0) {
         listEl.innerHTML = `
             <div class="bg-white rounded-2xl p-4 border border-slate-200 text-center space-y-1.5">
-                <p class="text-xs font-bold text-slate-700">या श्रेणीत सध्या कारागीर उपलब्ध नाही.</p>
-                <p class="text-[10px] text-slate-500">All निवडा किंवा थेट Instant Booking करा — आम्ही जवळचा कारागीर पाठवू.</p>
+                <p class="text-xs font-bold text-slate-700">सध्या या शोधासाठी कोणताही On-Duty कारागीर उपलब्ध नाही.</p>
+                <p class="text-[10px] text-slate-500">थेट Instant Booking करा — आम्ही जवळचा कारागीर पाठवू.</p>
             </div>
         `;
         return;
@@ -5962,9 +5973,7 @@ function renderApkProfessionalsList() {
         const photoUrl = w.photo || defaultAvatar;
         const statusBadge = w.statusKey === 'available'
             ? '<span class="inline-flex items-center gap-1 text-[9px] font-black px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">🟢 Available</span>'
-            : (w.statusKey === 'busy'
-                ? '<span class="inline-flex items-center gap-1 text-[9px] font-black px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">🟡 Busy</span>'
-                : '<span class="inline-flex items-center gap-1 text-[9px] font-black px-2 py-0.5 rounded-full bg-slate-100 text-slate-500 border border-slate-200">⚪ Offline</span>');
+            : '<span class="inline-flex items-center gap-1 text-[9px] font-black px-2 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-200">🟡 Busy</span>';
 
         const expText = `${w.experience || 2}+ yrs exp`;
         const jobsText = `${w.completedJobs || 0} jobs`;
