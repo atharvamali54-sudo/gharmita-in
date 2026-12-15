@@ -30,15 +30,14 @@ jobs:
         with:
           gradle-version: 8.5
 
-      - name: Generate Release Keystore & Build Signed Release APK
+      - name: Build Signed Release APK
         working-directory: ./android
         env:
-          KEYSTORE_FILE: /tmp/speedyhome-release.jks
+          KEYSTORE_FILE: ${{ github.workspace }}/android/speedyhome-release.jks
           KEYSTORE_PASSWORD: SpeedyHomeRelease2026
           KEY_ALIAS: speedyhome
           KEY_PASSWORD: SpeedyHomeRelease2026
         run: |
-          keytool -genkeypair -v -keystore /tmp/speedyhome-release.jks -alias speedyhome -keyalg RSA -keysize 2048 -validity 10000 -storepass SpeedyHomeRelease2026 -keypass SpeedyHomeRelease2026 -dname "CN=SpeedyHome, OU=App, O=SpeedyHome, L=Pune, S=Maharashtra, C=IN"
           gradle assembleRelease --stacktrace
 
       - name: Prepare APK for Release
