@@ -2401,6 +2401,15 @@ window.recalculateBookingCheckoutBill = recalculateBookingCheckoutBill;
                 };
 
                 try {
+                    if (typeof Razorpay === 'undefined') {
+                        await new Promise((res) => {
+                            const s = document.createElement('script');
+                            s.src = 'https://checkout.razorpay.com/v1/checkout.js';
+                            s.onload = () => res(true);
+                            s.onerror = () => res(false);
+                            document.head.appendChild(s);
+                        });
+                    }
                     if (typeof Razorpay !== 'undefined') {
                         const rzp = new Razorpay(options);
                         rzp.on('payment.failed', function (failResp) {
@@ -2409,12 +2418,8 @@ window.recalculateBookingCheckoutBill = recalculateBookingCheckoutBill;
                         });
                         rzp.open();
                     } else {
-                        const proceed = confirm(`Proceed with secure payment of ₹${bill.totalToPay} to confirm your appointment?`);
-                        if (proceed) {
-                            await options.handler({ razorpay_payment_id: 'PAY_ONLINE_DIRECT_' + Date.now() });
-                        } else {
-                            resetSubmitButtons(false);
-                        }
+                        alert("Unable to load Razorpay payment gateway. Please check your internet connection and try again.");
+                        resetSubmitButtons(false);
                     }
                 } catch(err) {
                     console.error('[Razorpay Checkout Error]', err);
