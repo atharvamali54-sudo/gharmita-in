@@ -30,6 +30,11 @@ jobs:
         with:
           gradle-version: 8.5
 
+      - name: Bundle App Assets into APK
+        run: |
+          mkdir -p android/app/src/main/assets/gharkam
+          cp -r gharkam/* android/app/src/main/assets/gharkam/
+
       - name: Build Signed Release APK
         working-directory: ./android
         env:

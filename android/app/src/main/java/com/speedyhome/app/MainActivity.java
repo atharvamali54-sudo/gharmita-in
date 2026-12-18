@@ -26,22 +26,35 @@ import android.webkit.CookieManager;
 import android.webkit.GeolocationPermissions;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Button;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
+import android.widget.TextView;
 import android.widget.Toast;
 
 public class MainActivity extends Activity {
 
-    private static final String APP_URL = "https://atharvamali54-sudo.github.io/gharmita-in/gharkam/index.html?app=true";
+    private static final String BASE_URL = "https://atharvamali54-sudo.github.io/gharmita-in/gharkam/";
+    private static final String APP_URL = BASE_URL + "index.html?app=true";
+    private static final String CUSTOMER_URL = BASE_URL + "customer.html?app=true";
+    private static final String WORKER_URL = BASE_URL + "worker.html?app=true";
     private static final int PERMISSION_REQUEST_CODE = 101;
     private static final int FILE_CHOOSER_REQUEST_CODE = 102;
 
     private WebView webView;
     private ProgressBar progressBar;
+    private LinearLayout splashOverlay;
+    private LinearLayout offlineLayout;
+    private TextView navHomeLabel;
+    private TextView navCustomerLabel;
+    private TextView navWorkerLabel;
     private ValueCallback<Uri[]> fileUploadCallback;
+    private boolean hasPageError = false;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -58,6 +71,24 @@ public class MainActivity extends Activity {
 
         webView = findViewById(R.id.webview);
         progressBar = findViewById(R.id.progressBar);
+        splashOverlay = findViewById(R.id.splashOverlay);
+        offlineLayout = findViewById(R.id.offlineLayout);
+        navHomeLabel = findViewById(R.id.navHomeLabel);
+        navCustomerLabel = findViewById(R.id.navCustomerLabel);
+        navWorkerLabel = findViewById(R.id.navWorkerLabel);
+
+        setupNativeNavigation();
+
+        if (splashOverlay != null) {
+            splashOverlay.postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    if (splashOverlay != null && splashOverlay.getVisibility() == View.VISIBLE) {
+                        splashOverlay.setVisibility(View.GONE);
+                    }
+                }
+            }, 4000);
+        }
 
         requestAppPermissions();
         requestFullScreenIntentPermissionIfNeeded();
@@ -112,7 +143,31 @@ public class MainActivity extends Activity {
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
                 progressBar.setVisibility(View.GONE);
+                if (splashOverlay != null && splashOverlay.getVisibility() == View.VISIBLE) {
+                    splashOverlay.setVisibility(View.GONE);
+                }
+                if (!hasPageError && offlineLayout != null) {
+                    offlineLayout.setVisibility(View.GONE);
+                    webView.setVisibility(View.VISIBLE);
+                }
+                updateActiveNavTab(url);
                 view.evaluateJavascript("try { document.documentElement.classList.add('is-mobile-app'); sessionStorage.setItem('speedyhome_mobile_app_mode', 'true'); sessionStorage.setItem('gharmitra_mobile_app_mode', 'true'); } catch(e){}", null);
+            }
+
+            @Override
+            public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                super.onReceivedError(view, request, error);
+                if (request != null && request.isForMainFrame()) {
+                    showOfflineScreen();
+                }
+            }
+
+            @Override
+            public void onReceivedError(WebView view, int errorCode, String description, String failingUrl) {
+                super.onReceivedError(view, errorCode, description, failingUrl);
+                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+                    showOfflineScreen();
+                }
             }
         });
 
@@ -308,12 +363,132 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void setupNativeNavigation() {
+        Button btnRetry = findViewById(R.id.btnRetry);
+        if (btnRetry != null) {
+            btnRetry.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    hasPageError = false;
+                    if (offlineLayout != null) offlineLayout.setVisibility(View.GONE);
+                    if (webView != null) {
+                        webView.setVisibility(View.VISIBLE);
+                        webView.reload();
+                    }
+                }
+            });
+        }
+
+        View navHome = findViewById(R.id.navHome);
+        if (navHome != null) {
+            navHome.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    loadAppSection(APP_URL);
+                }
+            });
+        }
+
+        View navCustomer = findViewById(R.id.navCustomer);
+        if (navCustomer != null) {
+            navCustomer.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    loadAppSection(CUSTOMER_URL);
+                }
+            });
+        }
+
+        View navWorker = findViewById(R.id.navWorker);
+        if (navWorker != null) {
+            navWorker.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    loadAppSection(WORKER_URL);
+                }
+            });
+        }
+
+        View navRefresh = findViewById(R.id.navRefresh);
+        if (navRefresh != null) {
+            navRefresh.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    hasPageError = false;
+                    if (offlineLayout != null) offlineLayout.setVisibility(View.GONE);
+                    if (webView != null) {
+                        webView.setVisibility(View.VISIBLE);
+                        webView.reload();
+                    }
+                    Toast.makeText(MainActivity.this, "Refreshing...", Toast.LENGTH_SHORT).show();
+                }
+            });
+        }
+
+        View navShare = findViewById(R.id.navShare);
+        if (navShare != null) {
+            navShare.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    Intent shareIntent = new Intent(Intent.ACTION_SEND);
+                    shareIntent.setType("text/plain");
+                    shareIntent.putExtra(Intent.EXTRA_SUBJECT, "SpeedyHome - Trusted Home Services");
+                    shareIntent.putExtra(Intent.EXTRA_TEXT, "Book trusted electricians, plumbers, cleaners & home services on SpeedyHome: " + BASE_URL + "index.html");
+                    startActivity(Intent.createChooser(shareIntent, "Share SpeedyHome"));
+                }
+            });
+        }
+    }
+
+    private void loadAppSection(String targetUrl) {
+        hasPageError = false;
+        if (offlineLayout != null) offlineLayout.setVisibility(View.GONE);
+        if (webView != null) {
+            webView.setVisibility(View.VISIBLE);
+            webView.loadUrl(targetUrl);
+        }
+    }
+
+    private void showOfflineScreen() {
+        hasPageError = true;
+        if (splashOverlay != null) splashOverlay.setVisibility(View.GONE);
+        if (progressBar != null) progressBar.setVisibility(View.GONE);
+        if (webView != null) webView.setVisibility(View.GONE);
+        if (offlineLayout != null) offlineLayout.setVisibility(View.VISIBLE);
+    }
+
+    private void updateActiveNavTab(String url) {
+        if (url == null || navHomeLabel == null || navCustomerLabel == null || navWorkerLabel == null) return;
+        int activeColor = 0xFF1E3A8A;
+        int inactiveColor = 0xFF64748B;
+        navHomeLabel.setTextColor(inactiveColor);
+        navCustomerLabel.setTextColor(inactiveColor);
+        navWorkerLabel.setTextColor(inactiveColor);
+        if (url.contains("customer.html")) {
+            navCustomerLabel.setTextColor(activeColor);
+        } else if (url.contains("worker.html")) {
+            navWorkerLabel.setTextColor(activeColor);
+        } else {
+            navHomeLabel.setTextColor(activeColor);
+        }
+    }
+
     @Override
     public void onBackPressed() {
         if (webView != null && webView.canGoBack()) {
             webView.goBack();
         } else {
-            super.onBackPressed();
+            new AlertDialog.Builder(this)
+                .setTitle("Exit SpeedyHome")
+                .setMessage("Are you sure you want to exit SpeedyHome?")
+                .setPositiveButton("Exit", new android.content.DialogInterface.OnClickListener() {
+                    @Override
+                    public void onClick(android.content.DialogInterface dialog, int which) {
+                        finish();
+                    }
+                })
+                .setNegativeButton("Stay", null)
+                .show();
         }
     }
 
